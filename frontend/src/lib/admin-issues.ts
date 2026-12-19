@@ -8,7 +8,7 @@ export type AdminIssue = {
   severity: AdminIssueSeverity;
   title: string;
   detail: string;
-  relatedTab: "general" | "system" | "overview" | "users";
+  relatedTab: "general" | "system" | "overview" | "users" | "billing";
 };
 
 const STALE_ARTICLE_HOURS = 72;
