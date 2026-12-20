@@ -76,6 +76,19 @@ def _public_article_column_options() -> tuple[object, ...]:
     )
 
 
+def _public_article_feed_column_options() -> tuple[object, ...]:
+    """Browse article list: keep frozen share image for thumbnails when RSS omitted `image_url`."""
+    return (
+        defer(Article.body_text),
+        defer(Article.ingest_feed_url),
+        defer(Article.social_preview_title),
+        defer(Article.social_preview_description),
+        defer(Article.social_preview_captured_at),
+        raiseload(Article.titles),
+        raiseload(Article.excerpts),
+    )
+
+
 def public_article_read_options() -> tuple[object, ...]:
     """Skip columns the public JSON never returns, and skip unused relationships."""
     return (
@@ -88,7 +101,7 @@ def public_article_read_options() -> tuple[object, ...]:
 def public_article_feed_list_options() -> tuple[object, ...]:
     """Article browse feed: source + cluster labels for coverage UI without loading cluster bodies."""
     return (
-        *_public_article_column_options(),
+        *_public_article_feed_column_options(),
         joinedload(Article.source).load_only(Source.name, Source.bias_score),
         joinedload(Article.cluster).load_only(Cluster.slug, Cluster.category, Cluster.category_bn),
     )

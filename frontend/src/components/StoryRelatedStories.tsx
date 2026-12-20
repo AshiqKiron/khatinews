@@ -62,7 +62,7 @@ export function StoryRelatedStories({ story, limit = 5 }: Props) {
   return (
     <section className="editorial-card p-4" aria-labelledby="story-related-title">
       <h2 id="story-related-title" className="editorial-kicker">
-        Related · <span className="font-bengali normal-case">সম্পর্কিত</span>
+        Related
       </h2>
       <ul className="mt-4 space-y-3">
         {related.map((item) => {

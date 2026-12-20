@@ -7,7 +7,7 @@ import { CoverageBar } from "@/components/CoverageBar";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { OutboundLink } from "@/components/OutboundLink";
 import type { Article } from "@/lib/api";
-import { resolveArticleImageUrl } from "@/lib/article-image-url";
+import { resolveFeedArticleImageUrl } from "@/lib/article-image-url";
 import type { Story } from "@/lib/demo-data";
 import { storyForFeedArticle } from "@/lib/feed-article-story";
 import { encodeRouteSlug } from "@/lib/route-slug";
@@ -126,7 +126,7 @@ export function BrowseArticlesSection({ initialArticles, total }: Props) {
             <div className="flex gap-3">
               <OutboundLink href={article.url} className="shrink-0 overflow-hidden rounded-lg">
                 <ArticleImage
-                  src={resolveArticleImageUrl(article.image_url)}
+                  src={resolveFeedArticleImageUrl(article)}
                   alt=""
                   className="h-16 w-24 object-cover"
                 />

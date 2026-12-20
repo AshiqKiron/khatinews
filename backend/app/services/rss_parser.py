@@ -44,6 +44,8 @@ class ParsedFeedItem:
     body_text: str | None = None
     publisher_site_url: str | None = None
     publisher_name: str | None = None
+    # Raw RSS description/summary HTML (Google News often embeds the publisher link here).
+    description_html: str | None = None
 
 
 def _normalize_image_url(url: str | None) -> str | None:
@@ -261,6 +263,7 @@ def _parse_feed_body(body: str) -> list[ParsedFeedItem]:
         excerpt = getattr(entry, "summary", None) or getattr(entry, "description", None)
         excerpt_raw = excerpt if isinstance(excerpt, str) else None
         excerpt_text = _plain_feed_text(excerpt_raw)
+        description_html = excerpt_raw if excerpt_raw and "<" in excerpt_raw else None
         publisher_site_url, publisher_name = _entry_publisher_source(entry)
         items.append(
             ParsedFeedItem(
@@ -276,6 +279,7 @@ def _parse_feed_body(body: str) -> list[ParsedFeedItem]:
                 body_text=_entry_body_text(entry, excerpt_text),
                 publisher_site_url=publisher_site_url,
                 publisher_name=publisher_name,
+                description_html=description_html,
             )
         )
     return items

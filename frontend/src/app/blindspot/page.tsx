@@ -10,15 +10,18 @@ export default async function BlindspotPage() {
   return (
     <div className="space-y-8 pb-4">
       <header className="max-w-2xl">
-        <p className="text-sm uppercase tracking-[0.2em] text-amber-400/90">Blindspot feed</p>
+        <p className="text-sm uppercase tracking-[0.2em] text-amber-700 dark:text-amber-300">
+          Blindspot feed
+        </p>
         <h1 className="page-title-lg mt-3">
           যেখানে এক ঝুঁকের সংবাদ বেশি
         </h1>
         <p className="mt-4 text-zinc-400">
           When opposition and international outlets cover a scandal but pro-government press stays silent,
-          khatinews.com flags a <strong className="font-medium text-amber-200/90">সরকারের পক্ষে blindspot</strong>.
+          khatinews.com flags a{" "}
+          <strong className="font-medium text-amber-800 dark:text-amber-200">সরকারের পক্ষে blindspot</strong>.
           When ruling-aligned media hypes a story opposition ignores, we flag a{" "}
-          <strong className="font-medium text-amber-200/90">সরকারের বিপক্ষে blindspot</strong>.
+          <strong className="font-medium text-amber-800 dark:text-amber-200">সরকারের বিপক্ষে blindspot</strong>.
         </p>
         {!fromApi ? (
           <div className="mt-4">

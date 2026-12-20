@@ -1,4 +1,5 @@
 import type { Story } from "@/lib/demo-data";
+import { formatIntegerBn } from "@/lib/bn-numerals";
 import { coverageCounts } from "@/lib/coverage";
 import {
   PERSPECTIVE_META,
@@ -34,6 +35,105 @@ export function formatCoveragePercent(count: number, total: number): string {
   const pct = coveragePercent(count, total);
   if (pct > 0 && pct < 1) return "<1%";
   return `${Math.round(pct)}%`;
+}
+
+export function formatCoveragePercentBn(count: number, total: number): string {
+  const pct = coveragePercent(count, total);
+  if (pct > 0 && pct < 1) return "১% এর কম";
+  return `${formatIntegerBn(Math.round(pct))}%`;
+}
+
+/** Home/mockup palette — light blue, grey, tan blocks (labels sit on pastel fills). */
+const EDITORIAL_SLOT_STYLE = {
+  blue: { fill: "#B8D4EC", text: "#1A3A5C" },
+  grey: { fill: "#D4D4D8", text: "#3F3F46" },
+  tan: { fill: "#E8D9C4", text: "#5C4A32" },
+} as const;
+
+export type EditorialSpectrumSegment = {
+  id: string;
+  width: number;
+  count: number;
+  shortLabelBn: string;
+  labelBn: string;
+  labelEn: string;
+  fill: string;
+  textColor: string;
+  tooltip: string;
+};
+
+function buildEditorialSegment(
+  id: string,
+  count: number,
+  total: number,
+  slot: keyof typeof EDITORIAL_SLOT_STYLE,
+  copy: { shortLabelBn: string; labelBn: string; labelEn: string },
+): EditorialSpectrumSegment {
+  const width = coveragePercent(count, total);
+  const style = EDITORIAL_SLOT_STYLE[slot];
+  return {
+    id,
+    width,
+    count,
+    shortLabelBn: copy.shortLabelBn,
+    labelBn: copy.labelBn,
+    labelEn: copy.labelEn,
+    fill: style.fill,
+    textColor: style.text,
+    tooltip: sourceTooltip(copy.labelBn, count, total),
+  };
+}
+
+/** Fixed three-block spectrum for the editorial home layout (matches design mockup). */
+export function editorialSpectrumSegmentsForStory(story: Story): EditorialSpectrumSegment[] {
+  const total = story.articles.length || 1;
+  const mode = coverageSpectrumModeForStory(story);
+
+  if (mode === "reporting") {
+    const counts = reportingCounts(story);
+    return [
+      buildEditorialSegment(
+        "factual",
+        counts.factual,
+        total,
+        "blue",
+        REPORTING_TONE_META.factual,
+      ),
+      buildEditorialSegment("mixed", counts.mixed, total, "grey", REPORTING_TONE_META.mixed),
+      buildEditorialSegment(
+        "clickbait",
+        counts.clickbait + counts.rumor,
+        total,
+        "tan",
+        REPORTING_TONE_META.clickbait,
+      ),
+    ];
+  }
+
+  const counts = coverageCounts(story);
+  return [
+    buildEditorialSegment(
+      "establishment",
+      counts.establishment,
+      total,
+      "blue",
+      spectrumCopy("establishment", "government"),
+    ),
+    buildEditorialSegment(
+      "neutral",
+      counts.neutral + counts.international,
+      total,
+      "grey",
+      spectrumCopy("neutral", "government"),
+    ),
+    buildEditorialSegment(
+      "opposition",
+      counts.opposition,
+      total,
+      "tan",
+      spectrumCopy("opposition", "government"),
+    ),
+  ];
 }
 
 const HOVER_CONTEXT_BN = "এই সংবাদ";

@@ -59,7 +59,6 @@ export default async function StoryPage({ params }: Props) {
       >
         <span aria-hidden>←</span>
         <span className="font-bengali normal-case tracking-normal">প্রধান খবর</span>
-        <span>· Top stories</span>
       </Link>
       <StoryDetailPanel key={slug} slug={slug} initialStory={initialStory} />
     </div>

@@ -9,7 +9,7 @@ export function HomeArchiveLink() {
       href="/browse"
       className="font-bengali text-sm text-zinc-600 hover:text-accent dark:text-zinc-400"
     >
-      সব খবর দেখুন · Browse all
+      সব খবর দেখুন
     </Link>
   );
 }

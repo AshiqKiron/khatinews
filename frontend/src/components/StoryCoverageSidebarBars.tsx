@@ -19,15 +19,21 @@ export function StoryCoverageSidebarBars({ story }: Props) {
   }
 
   const kickerEn = mode === "reporting" ? "Reporting mix" : "Perspective mix";
-  const kickerBn = mode === "reporting" ? "রিপোর্টিং বিন্যাস" : "দৃষ্টিভঙ্গি";
+  const kickerBn = "দৃষ্টিভঙ্গি";
 
   return (
     <section className="editorial-card p-4" aria-labelledby="story-coverage-sidebar-title">
       <h2 id="story-coverage-sidebar-title" className="editorial-kicker">
-        {kickerEn} · <span className="font-bengali normal-case">{kickerBn}</span>
+        {mode === "reporting" ? (
+          kickerEn
+        ) : (
+          <>
+            {kickerEn} · <span className="font-bengali normal-case">{kickerBn}</span>
+          </>
+        )}
       </h2>
       <p className="mt-1 text-xs text-zinc-500">
-        {total} উৎসের ভিত্তিতে · By source count
+        {total} · By source count
       </p>
       <ul className="mt-4 space-y-3">
         {segments.map((segment) => (

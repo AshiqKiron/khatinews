@@ -190,10 +190,13 @@ export function StoryCoverageDetails({
 
       <div className="mt-5 border-t border-zinc-800/80 pt-4">
         <p className="text-[11px] uppercase tracking-wide text-zinc-500">
-          <span className="font-bengali normal-case">
-            {reporting ? "রিপোর্টিং বিন্যাস" : "পক্ষপাত বিন্যাস"}
-          </span>{" "}
-          · {reporting ? "Reporting mix" : "Bias distribution"}
+          {reporting ? (
+            "Reporting mix"
+          ) : (
+            <>
+              <span className="font-bengali normal-case">পক্ষপাত বিন্যাস</span> · Bias distribution
+            </>
+          )}
         </p>
         <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-zinc-50">
           <span style={{ color: dominantColor }}>{dominantPercent}%</span>{" "}

@@ -77,6 +77,8 @@ def parse_social_preview(html: str) -> SocialPreview:
             description = content[:4000]
         elif key == "og:image":
             image_url = _normalize_image_url(content)
+        elif key == "og:image:secure_url" and image_url is None:
+            image_url = _normalize_image_url(content)
         elif key == "twitter:title":
             twitter_title = content[:2000]
         elif key == "twitter:description":

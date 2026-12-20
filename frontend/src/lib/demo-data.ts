@@ -1,4 +1,4 @@
-import { resolveArticleImageUrl } from "@/lib/article-image-url";
+import { resolveArticleImageUrl, STORY_IMAGE_PLACEHOLDER } from "@/lib/article-image-url";
 import type { Article } from "@/lib/api";
 import type { Factuality, Perspective } from "@/lib/perspectives";
 
@@ -296,7 +296,7 @@ const DEMO_STORIES_BASE: Story[] = [
         socialPreview: {
           title: "একজন বিএনপি নেতাকে গ্রেপ্তার",
           description: "পুলিশ একজন বিএনপি নেতাকে গ্রেপ্তার করেছে বলে খবর ছড়িয়েছে।",
-          imageUrl: "/story-placeholder.svg",
+          imageUrl: STORY_IMAGE_PLACEHOLDER,
         },
       },
       {

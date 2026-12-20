@@ -4,6 +4,23 @@ from app.services.google_news_resolver import candidate_publisher_page_urls
 from app.services.rss_parser import ParsedFeedItem
 
 
+def test_google_news_publisher_link_from_description_html() -> None:
+    item = ParsedFeedItem(
+        title="শিরোনাম শুধু বাংলা",
+        url="https://news.google.com/rss/articles/CBMiabc?oc=5",
+        excerpt="সংক্ষিপ্ত বিবরণ",
+        image_url=None,
+        published_at=None,
+        publisher_site_url="https://www.prothomalo.com/",
+        publisher_name="Prothom Alo",
+        description_html=(
+            '<a href="https://www.prothomalo.com/bangladesh/politics/article-123">বিস্তারিত</a>'
+        ),
+    )
+    urls = candidate_publisher_page_urls(item)
+    assert urls == ["https://www.prothomalo.com/bangladesh/politics/article-123"]
+
+
 def test_financial_express_google_news_guess() -> None:
     item = ParsedFeedItem(
         title="Tourism and SDGs: Bangladesh boasts ample potential to score - The Financial Express",

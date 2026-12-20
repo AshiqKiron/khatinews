@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { STORY_IMAGE_PLACEHOLDER } from "@/lib/article-image-url";
+import { isArticlePlaceholderSrc, STORY_IMAGE_PLACEHOLDER } from "@/lib/article-image-url";
 
 type Props = {
   src: string;
@@ -13,10 +13,17 @@ type Props = {
 };
 
 const frameClass =
-  "bg-neutral-900/50 ring-1 ring-inset ring-black/10 dark:bg-neutral-950 dark:ring-white/15";
+  "bg-zinc-100 ring-1 ring-inset ring-zinc-200/80 dark:bg-zinc-800/40 dark:ring-white/10";
+
+function frameClassForSrc(src: string): string {
+  if (isArticlePlaceholderSrc(src)) {
+    return "bg-zinc-100/90 ring-1 ring-inset ring-zinc-200/90 dark:bg-zinc-800/35 dark:ring-white/8";
+  }
+  return frameClass;
+}
 
 function isStoryPlaceholder(src: string): boolean {
-  return src === STORY_IMAGE_PLACEHOLDER || src.endsWith("/story-placeholder.svg");
+  return isArticlePlaceholderSrc(src);
 }
 
 /** Remote publisher URLs — plain img avoids per-host Next image config. */
@@ -41,7 +48,9 @@ export function ArticleImage({ src, alt, className, loading = "lazy" }: Props) {
     }
   }, [src]);
 
-  const imgClass = className ? `${frameClass} ${className}` : frameClass;
+  const imgClass = className
+    ? `${frameClassForSrc(displaySrc)} ${className}`
+    : frameClassForSrc(displaySrc);
   const showLoader = status === "loading";
 
   return (
@@ -67,7 +76,7 @@ export function ArticleImage({ src, alt, className, loading = "lazy" }: Props) {
         loading={loading}
         decoding="async"
         fetchPriority={loading === "eager" ? "high" : "auto"}
-        referrerPolicy="no-referrer"
+        referrerPolicy={isStoryPlaceholder(displaySrc) ? "no-referrer" : "strict-origin-when-cross-origin"}
         onLoad={() => setStatus("loaded")}
         onError={() => {
           if (!isStoryPlaceholder(displaySrc)) {

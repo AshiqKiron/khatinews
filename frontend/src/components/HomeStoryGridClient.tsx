@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
-import { HomeArchiveLink, HomeStoriesSectionTitle } from "@/components/HomeArchiveLink";
+import { HomeArchiveLink } from "@/components/HomeArchiveLink";
 import { HomeFeaturedBlock } from "@/components/HomeFeaturedBlock";
 import { HomeTopicFilter } from "@/components/HomeTopicFilter";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
@@ -222,22 +222,15 @@ export function HomeStoryGridClient() {
 
   return (
     <>
-    <section className="lg:grid lg:grid-cols-[minmax(0,1fr)_11.5rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-10 min-[1920px]:grid-cols-[minmax(0,1fr)_15rem] min-[1920px]:gap-12 min-[2560px]:grid-cols-[minmax(0,1fr)_17rem]">
-      <div className="min-w-0 space-y-10">
-        <div className="lg:hidden">
+    <section className="min-w-0 space-y-10">
+        <div className="sm:hidden">
           <HomeTopicFilter {...topicFilterProps} layout="horizontal" />
         </div>
 
-        {showFeaturedBand ? (
-          <HomeFeaturedBlock
-            featured={filteredStories[0]!}
-            trending={filteredStories.slice(1, 6)}
-          />
-        ) : null}
+        {showFeaturedBand ? <HomeFeaturedBlock featured={filteredStories[0]!} /> : null}
 
         <div>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <HomeStoriesSectionTitle />
+          <div className="mb-6 flex justify-end">
             <HomeArchiveLink />
           </div>
           {proKnown && isPro ? (
@@ -277,7 +270,7 @@ export function HomeStoryGridClient() {
             </p>
           </div>
           ) : null}
-          <div className="card-grid">
+          <div className="home-editorial-grid">
             {gridStories.map((story) => (
               <div key={story.slug} className="min-w-0">
                 {proKnown && isPro && story.slug === TAKEN_DOWN_PREVIEW_SLUG ? (
@@ -318,13 +311,6 @@ export function HomeStoryGridClient() {
             <p className="mt-2 text-center text-sm text-zinc-500">Couldn&apos;t load more stories.</p>
           ) : null}
         </div>
-      </div>
-
-      <aside className="hidden lg:block">
-        <div className="sticky top-24">
-          <HomeTopicFilter {...topicFilterProps} layout="sidebar" />
-        </div>
-      </aside>
     </section>
     </>
   );

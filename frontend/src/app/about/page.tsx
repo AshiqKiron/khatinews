@@ -40,21 +40,6 @@ const beliefs = [
   },
 ] as const;
 
-const values = [
-  {
-    title: "Browse stays open",
-    body: "Clustered stories, anti-clickbait bullets, bias and blindspot feeds, and AI-assisted claim verification are free for everyone.",
-  },
-  {
-    title: "RSS-first, not a publisher",
-    body: "We read public feeds from outlets you already know — Prothom Alo, The Daily Star, BBC Bangla, and more — and group what covers the same story.",
-  },
-  {
-    title: "Long-term literacy",
-    body: "We ship fewer surfaces, done well: ownership context, partiality when a perspective bucket is empty, and share cards that surface buried walk-backs.",
-  },
-] as const;
-
 const team: {
   role: string;
   name: string;
@@ -68,7 +53,7 @@ const team: {
     bio: "Leads product and design. Shapes khatinews so readers can compare coverage without drowning in tabs.",
   },
   {
-    role: "Co-founder",
+    role: "Founder",
     name: "Ashiquzzaman Kiron",
     bio: "Leads engineering and operations. Built the clustering and trust signals that power the feed.",
     href: "https://github.com/AshiqKiron",
@@ -86,18 +71,11 @@ export default function AboutPage() {
         <h1 className="page-hero-title mx-auto mt-6 max-w-2xl text-3xl sm:text-4xl md:text-[2.65rem] md:leading-[1.15]">
           We started khatinews because one headline is never the whole story.
         </h1>
-        <p className="mx-auto mt-5 max-w-xl font-bengali text-lg leading-relaxed text-zinc-700 dark:text-zinc-300">
-          একটা শিরোনাম পড়ে মনে হয় সব জানা — কিন্তু অন্য পত্রিকায় একই খবর ভিন্নভাবে বসে। আমরা সেই
-          কণ্ঠগুলো এক জায়গায় এনেছি।
-        </p>
       </section>
 
       <section className="mx-auto max-w-3xl space-y-8">
         <div className="text-center">
           <h2 className="font-display text-2xl text-zinc-900 dark:text-zinc-50">The founders</h2>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Independent product focused on Bangladesh — not another republisher.
-          </p>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2">
           {team.map((person) => (
@@ -158,17 +136,6 @@ export default function AboutPage() {
             </li>
           ))}
         </ol>
-        <ul className="card-grid">
-          {values.map((item) => (
-            <li
-              key={item.title}
-              className="rounded-xl border border-zinc-200 bg-ink-900/5 p-5 dark:border-zinc-800 dark:bg-ink-900/40"
-            >
-              <h3 className="font-display text-base text-zinc-900 dark:text-zinc-50">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{item.body}</p>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="mx-auto max-w-3xl rounded-3xl border border-zinc-200 bg-zinc-100/80 px-6 py-10 text-center sm:px-10 dark:border-zinc-800 dark:bg-zinc-900/50">

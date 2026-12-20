@@ -77,7 +77,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <StoryActivityHydrator />
           <SiteHeader />
-          <main className="site-shell site-main">{children}</main>
+          <main id="main-content" className="site-shell site-main">
+            {children}
+          </main>
           <SiteFooter />
           <MobileNav />
           <InstallPWA />

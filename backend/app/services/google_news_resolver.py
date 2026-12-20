@@ -63,8 +63,11 @@ def candidate_publisher_page_urls(
     raw_description_html: str | None = None,
 ) -> list[str]:
     """URLs worth probing for og:image when the stored RSS link is Google News."""
-    if raw_description_html:
-        direct = _publisher_link_from_html(raw_description_html)
+    description_html = (
+        raw_description_html if raw_description_html is not None else item.description_html
+    )
+    if description_html:
+        direct = _publisher_link_from_html(description_html)
         if direct:
             return [direct]
 
@@ -100,7 +103,10 @@ async def fill_lead_image_from_publisher(
     if article.image_url:
         return False
 
-    for page_url in candidate_publisher_page_urls(item, raw_description_html=raw_description_html):
+    description_html = (
+        raw_description_html if raw_description_html is not None else item.description_html
+    )
+    for page_url in candidate_publisher_page_urls(item, raw_description_html=description_html):
         frozen = await load_frozen_preview(
             page_url,
             headline=article.title,

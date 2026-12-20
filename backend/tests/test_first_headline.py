@@ -32,6 +32,14 @@ class HeadlineSnapshotTests(unittest.TestCase):
 
 
 class SocialPreviewTests(unittest.TestCase):
+    def test_og_image_secure_url_used_when_og_image_missing(self) -> None:
+        html = (
+            '<meta property="og:image:secure_url" '
+            'content="https://images.example/secure-lead.jpg">'
+        )
+        parsed = parse_social_preview(html)
+        self.assertEqual(parsed.image_url, "https://images.example/secure-lead.jpg")
+
     def test_og_title_wins_whichever_attribute_comes_first(self) -> None:
         html = (
             '<meta content="একজন বিএনপি নেতাকে গ্রেপ্তার" property="og:title">'
