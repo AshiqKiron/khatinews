@@ -88,6 +88,26 @@ export default function HowItWorksPage() {
         </ul>
       </section>
 
+      <section
+        id="factuality"
+        className="max-w-3xl scroll-mt-24 space-y-3 border-t border-zinc-800 pt-8"
+      >
+        <h2 className="font-display text-xl text-zinc-50">Outlet factuality</h2>
+        <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+          Each seeded outlet carries a factuality grade (very low through very high) based on public
+          media-rating sources and our editorial research — not per-article scores. On{" "}
+          <Link href="/profile" className="text-accent hover:underline">
+            My News Bias
+          </Link>
+          , we count the unique outlets in stories you open on this device and show how much of your
+          reading comes from high-factuality publishers versus mixed or lower tiers.
+        </p>
+        <p className="font-bengali text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+          ফ্যাকচুয়ালিটি রেটিং আউটলেট-ভিত্তিক; স্টোরি খুললে প্রোফাইলে দেখা যায় আপনার পড়া সংবাদমাধ্যমগুলো
+          কোন গ্রেডে পড়ে।
+        </p>
+      </section>
+
       <section className="max-w-2xl space-y-3 border-t border-zinc-800 pt-8">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Media ownership lines come from our source seed and your API metadata — Pro can surface when

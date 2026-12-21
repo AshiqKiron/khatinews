@@ -10,6 +10,8 @@ type Props = {
   className?: string;
   /** Above-the-fold lead photos should load immediately. */
   loading?: "lazy" | "eager";
+  /** When false, a broken remote URL hides the image instead of showing {@link STORY_IMAGE_PLACEHOLDER}. */
+  fallbackOnError?: boolean;
 };
 
 const frameClass =
@@ -27,7 +29,13 @@ function isStoryPlaceholder(src: string): boolean {
 }
 
 /** Remote publisher URLs — plain img avoids per-host Next image config. */
-export function ArticleImage({ src, alt, className, loading = "lazy" }: Props) {
+export function ArticleImage({
+  src,
+  alt,
+  className,
+  loading = "lazy",
+  fallbackOnError = true,
+}: Props) {
   const imgRef = useRef<HTMLImageElement>(null);
   const placeholder = isStoryPlaceholder(src);
   const [displaySrc, setDisplaySrc] = useState(src);
@@ -52,6 +60,10 @@ export function ArticleImage({ src, alt, className, loading = "lazy" }: Props) {
     ? `${frameClassForSrc(displaySrc)} ${className}`
     : frameClassForSrc(displaySrc);
   const showLoader = status === "loading";
+
+  if (status === "error" && !fallbackOnError) {
+    return null;
+  }
 
   return (
     <span className="relative block overflow-hidden">
@@ -80,8 +92,12 @@ export function ArticleImage({ src, alt, className, loading = "lazy" }: Props) {
         onLoad={() => setStatus("loaded")}
         onError={() => {
           if (!isStoryPlaceholder(displaySrc)) {
-            setDisplaySrc(STORY_IMAGE_PLACEHOLDER);
-            setStatus("loaded");
+            if (fallbackOnError) {
+              setDisplaySrc(STORY_IMAGE_PLACEHOLDER);
+              setStatus("loaded");
+            } else {
+              setStatus("error");
+            }
             return;
           }
           setStatus("error");

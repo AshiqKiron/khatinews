@@ -91,6 +91,7 @@ const MAIN_SITE_PREFIXES = [
   "/browse",
   "/sign-in",
   "/sign-up",
+  "/news",
   "/story",
   "/blindspot",
   "/pro",

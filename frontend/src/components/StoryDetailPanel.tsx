@@ -17,7 +17,7 @@ import { WalkbackPin } from "@/components/WalkbackPin";
 import { FirstHeadlineCards } from "@/components/FirstHeadlineCard";
 import { StoryDetailMetaBar } from "@/components/StoryDetailMetaBar";
 import { StoryDetailSidebar } from "@/components/StoryDetailSidebar";
-import { STORY_IMAGE_PLACEHOLDER, resolveStoryLeadImageUrl } from "@/lib/article-image-url";
+import { optionalStoryLeadImageUrl } from "@/lib/article-image-url";
 import { applyBlindspotDetection, type BlindspotAxisPerspective } from "@/lib/blindspot";
 import { analyzePartiality } from "@/lib/partiality";
 import { type Story } from "@/lib/demo-data";
@@ -33,10 +33,14 @@ import { isStoryFollowed, toggleStoryFollowed } from "@/lib/followed-stories";
 import { clusterBiasScore } from "@/lib/partiality";
 import { readingTopicIdForStory, recordStoryRead } from "@/lib/reading-history";
 import { pickSharpestRevealKind } from "@/lib/story-share-card";
-import { buildStoryShareDescription, buildStoryShareTitle } from "@/lib/story-share";
+import {
+  buildStoryShareDescription,
+  buildStoryShareTitle,
+  storyApiPath,
+} from "@/lib/story-share";
 import { walkbackForStory } from "@/lib/walkback-line";
 import { etagFromContentFingerprint } from "@/lib/feed-etag";
-import { decodeRouteSlug, encodeRouteSlug } from "@/lib/route-slug";
+import { decodeRouteSlug } from "@/lib/route-slug";
 import { WalkbackShareTeaser } from "@/components/WalkbackShareTeaser";
 import { coverageSpectrumModeForStory } from "@/lib/story-topics";
 import { useProAccess } from "@/lib/use-pro-access";
@@ -93,7 +97,7 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
     void (async () => {
       try {
         const etag = cached ? etagFromContentFingerprint(storyFingerprint(cached)) : null;
-        const response = await fetch(`/api/story/${encodeRouteSlug(slug)}`, {
+        const response = await fetch(storyApiPath(slug), {
           headers: etag ? { "If-None-Match": etag } : undefined,
         });
 
@@ -136,11 +140,19 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
   useEffect(() => {
     if (!resolved?.story) return;
     const hydrated = applyBlindspotDetection(resolved.story);
+    const sourceNames = [
+      ...new Set(
+        enrichArticles(hydrated)
+          .map((article) => article.sourceName.trim())
+          .filter((name) => name.length > 0),
+      ),
+    ];
     recordStoryRead({
       slug,
       titleBn: hydrated.titleBn,
       biasScore: clusterBiasScore(hydrated),
       topicId: readingTopicIdForStory(hydrated),
+      ...(sourceNames.length > 0 ? { sourceNames } : {}),
       ...(hydrated.isBlindspot &&
       hydrated.blindspotPerspective &&
       (hydrated.blindspotPerspective === "establishment" ||
@@ -173,12 +185,11 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
   const shareTitle = buildStoryShareTitle(story);
   const shareText = walkback?.sentence.trim() || buildStoryShareDescription(story);
   const showProDetail = proKnown && isPro;
-  const leadImage = resolveStoryLeadImageUrl(story);
-  const showLeadImage = leadImage !== STORY_IMAGE_PLACEHOLDER;
-  const leadSourceName = showLeadImage
+  const leadImageUrl = optionalStoryLeadImageUrl(story);
+  const leadSourceName = leadImageUrl
     ? story.articles.find((article) => {
         const urls = [article.imageUrl, article.socialPreview?.imageUrl].filter(Boolean) as string[];
-        return urls.some((url) => url.trim() === leadImage);
+        return urls.some((url) => url.trim() === leadImageUrl);
       })?.sourceName
     : undefined;
   return (
@@ -187,12 +198,13 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
       {fromApi && story.articles.length === 0 ? <ApiDegradedBanner compact /> : null}
 
       <header className="space-y-5">
-        {showLeadImage ? (
+        {leadImageUrl ? (
           <figure>
             <ArticleImage
-              src={leadImage}
+              src={leadImageUrl}
               alt=""
               loading="eager"
+              fallbackOnError={false}
               className="aspect-[16/9] w-full rounded-md object-cover"
             />
             {leadSourceName ? (

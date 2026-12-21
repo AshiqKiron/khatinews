@@ -4,14 +4,9 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { ProfileHorizontalBars } from "@/components/profile/ProfileHorizontalBars";
-import {
-  computeTopicReadingBreakdown,
-  demoTopicReadingBreakdown,
-  readReadingHistory,
-} from "@/lib/reading-history";
+import { computeTopicReadingBreakdown, readReadingHistory } from "@/lib/reading-history";
 
 type Props = {
-  demo: boolean;
   historyVersion?: number;
 };
 
@@ -34,12 +29,11 @@ function CompassIcon({ className }: { className?: string }) {
   );
 }
 
-export function TopicInsightsSection({ demo, historyVersion = 0 }: Props) {
+export function TopicInsightsSection({ historyVersion = 0 }: Props) {
   const breakdown = useMemo(() => {
     void historyVersion;
-    if (demo) return demoTopicReadingBreakdown();
     return computeTopicReadingBreakdown(readReadingHistory());
-  }, [demo, historyVersion]);
+  }, [historyVersion]);
 
   const rows = breakdown.rows.map((row) => ({
     key: row.topicId,
@@ -53,16 +47,13 @@ export function TopicInsightsSection({ demo, historyVersion = 0 }: Props) {
   const topTopic = breakdown.rows[0];
 
   return (
-    <section
-      className="overflow-hidden rounded-xl border border-zinc-800 bg-ink-950"
-      aria-label="Topics you care about"
-    >
-      <div className="flex items-center gap-2.5 border-b border-zinc-800 bg-zinc-900/80 px-4 py-3">
-        <CompassIcon className="h-5 w-5 text-zinc-100" />
+    <section className="profile-panel" aria-label="Topics you care about">
+      <div className="profile-panel__header flex items-center gap-2.5 px-4 py-3">
+        <CompassIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
         <div>
-          <h2 className="text-base font-semibold text-zinc-50">Dive deeper</h2>
-          <p className="text-sm text-zinc-400">Insights into the topics you care about.</p>
-          <p className="font-bengali text-xs text-zinc-500">আপনার পছন্দের বিষয় — আরও দেখুন</p>
+          <h2 className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50">
+            আপনার পছন্দের বিষয় — আরও দেখুন
+          </h2>
         </div>
       </div>
       <div className="px-4 py-5">
@@ -72,15 +63,15 @@ export function TopicInsightsSection({ demo, historyVersion = 0 }: Props) {
           emptyMessageBn="কোন বিষয়ে বেশি পড়ছেন তা দেখতে স্টোরি পেজ খুলুন।"
         />
         {topTopic ? (
-          <p className="mt-4 text-sm text-zinc-400">
-            You read the most about{" "}
-            <Link href={`/?topic=${topTopic.topicId}`} className="font-medium text-zinc-100 hover:text-accent">
-              {topTopic.labelEn}
+          <p className="mt-4 font-bengali text-sm text-zinc-600 dark:text-zinc-400">
+            সবচেয়ে বেশি পড়া বিষয় —{" "}
+            <Link
+              href={`/?topic=${topTopic.topicId}`}
+              className="font-medium text-zinc-900 hover:text-accent dark:text-zinc-100"
+            >
+              {topTopic.labelBn}
             </Link>
-            <span className="font-bengali text-zinc-500"> ({topTopic.labelBn})</span>
-            <span className="mt-0.5 block font-bengali text-xs text-zinc-600">
-              সবচেয়ে বেশি পড়া বিষয় — হোম ফিডে ফিল্টার করুন
-            </span>
+            ; হোম ফিডে ফিল্টার করুন।
           </p>
         ) : null}
       </div>

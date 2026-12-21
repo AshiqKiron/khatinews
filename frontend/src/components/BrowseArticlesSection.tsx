@@ -10,7 +10,7 @@ import type { Article } from "@/lib/api";
 import { resolveFeedArticleImageUrl } from "@/lib/article-image-url";
 import type { Story } from "@/lib/demo-data";
 import { storyForFeedArticle } from "@/lib/feed-article-story";
-import { encodeRouteSlug } from "@/lib/route-slug";
+import { storyApiPath } from "@/lib/story-share";
 import { FEED_PAGE_SIZE } from "@/lib/subscription-features";
 
 type Props = {
@@ -58,7 +58,7 @@ export function BrowseArticlesSection({ initialArticles, total }: Props) {
       missing.map(async (slug) => {
         clusterStoriesLoaded.current.add(slug);
         try {
-          const response = await fetch(`/api/story/${encodeRouteSlug(slug)}`);
+          const response = await fetch(storyApiPath(slug));
           if (!response.ok || cancelled) return;
           const payload = (await response.json()) as { story?: Story };
           if (!payload.story?.articles?.length || cancelled) return;

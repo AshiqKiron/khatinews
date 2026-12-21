@@ -4,11 +4,17 @@ import { biasScoreToPerspective } from "@/lib/perspectives";
 import { resolveSourceById } from "@/lib/source-perspective";
 import { lookupMediaOwnership, type MediaOwnership } from "@/lib/source-media-ownership";
 import {
+  FACTUALITY_TIER_LABEL,
+  FACTUALITY_TIER_ORDER,
+  isHighFactualityTier,
+  resolveOutletFactualityTier,
+  type FactualityTier,
+} from "@/lib/source-factuality";
+import {
   HOME_STORY_TOPICS,
   type StoryTopicId,
   topicIdForStory,
 } from "@/lib/story-topics";
-import { sessionHasProAccess } from "@/lib/pro-session";
 import { readTrackArticleClicksEnabled } from "@/lib/track-article-clicks-pref";
 import { syncArticleClickToServer, syncStoryReadToServer } from "@/lib/story-activity-sync";
 import type { Story } from "@/lib/demo-data";
@@ -16,6 +22,13 @@ import type { Story } from "@/lib/demo-data";
 const STORAGE_KEY = "shorup_reading_history_v1";
 const MAX_STORY_READS = 200;
 const MAX_ARTICLE_CLICKS = 500;
+
+export const READING_HISTORY_CHANGED_EVENT = "shorup:reading-history-changed";
+
+function notifyReadingHistoryChanged(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(READING_HISTORY_CHANGED_EVENT));
+}
 
 export type SpectrumBucket = "left" | "center" | "right";
 
@@ -29,6 +42,8 @@ export type StoryReadEntry = {
   readAt: string;
   /** Home topic chip id when recorded from story detail. */
   topicId?: ReadingTopicId;
+  /** Outlets in the cluster when the story was opened (for profile ownership). */
+  sourceNames?: string[];
   isBlindspot?: boolean;
   blindspotPerspective?: BlindspotAxisPerspective;
 };
@@ -60,6 +75,18 @@ export type MyNewsBiasStats = {
   leftArticles: number;
   centerArticles: number;
   rightArticles: number;
+};
+
+/** L/C/R breakdown from every locally stored story open (all topics). */
+export type LocalSpectrumStats = {
+  storyCount: number;
+  articleCount: number;
+  leftPct: number;
+  centerPct: number;
+  rightPct: number;
+  leftStories: number;
+  centerStories: number;
+  rightStories: number;
 };
 
 function storageAvailable(): boolean {
@@ -112,11 +139,16 @@ export function recordStoryRead(input: {
   biasScore: number | null;
   perspective?: Perspective;
   topicId?: ReadingTopicId;
+  sourceNames?: string[];
   isBlindspot?: boolean;
   blindspotPerspective?: BlindspotAxisPerspective;
 }): void {
   const history = readRaw();
   const perspective = input.perspective ?? biasScoreToPerspective(input.biasScore);
+  const sourceNames = input.sourceNames
+    ?.map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  const uniqueSources = sourceNames?.length ? [...new Set(sourceNames)] : undefined;
   const entry: StoryReadEntry = {
     slug: input.slug,
     titleBn: input.titleBn,
@@ -124,6 +156,7 @@ export function recordStoryRead(input: {
     perspective,
     readAt: new Date().toISOString(),
     ...(input.topicId ? { topicId: input.topicId } : {}),
+    ...(uniqueSources?.length ? { sourceNames: uniqueSources } : {}),
     ...(input.isBlindspot && input.blindspotPerspective
       ? { isBlindspot: true, blindspotPerspective: input.blindspotPerspective }
       : {}),
@@ -131,6 +164,7 @@ export function recordStoryRead(input: {
   const withoutDup = history.storyReads.filter((row) => row.slug !== input.slug);
   const storyReads = [entry, ...withoutDup].slice(0, MAX_STORY_READS);
   writeRaw({ ...history, storyReads });
+  notifyReadingHistoryChanged();
   syncStoryReadToServer(input.slug);
 }
 
@@ -142,7 +176,9 @@ export function recordArticleClick(input: {
   perspective: Perspective;
   biasScore?: number | null;
 }): void {
-  if (!sessionHasProAccess() || !readTrackArticleClicksEnabled()) return;
+  // Opt-in is only writable from profile when Pro is known; no sessionHasProAccess() —
+  // that flag loads async and dropped clicks before /api/me/pro resolved.
+  if (!readTrackArticleClicksEnabled()) return;
 
   const history = readRaw();
   const entry: ArticleClickEntry = {
@@ -159,6 +195,7 @@ export function recordArticleClick(input: {
   );
   const articleClicks = [entry, ...withoutDup].slice(0, MAX_ARTICLE_CLICKS);
   writeRaw({ ...history, articleClicks });
+  notifyReadingHistoryChanged();
   syncArticleClickToServer({
     storySlug: input.storySlug,
     url: input.url,
@@ -214,6 +251,28 @@ export function computeMyNewsBiasStats(
     leftArticles: articleBuckets.left,
     centerArticles: articleBuckets.center,
     rightArticles: articleBuckets.right,
+  };
+}
+
+export function computeLocalSpectrumStats(
+  history: ReadingHistory,
+  options?: { includeArticleCount?: boolean },
+): LocalSpectrumStats {
+  const includeArticles = options?.includeArticleCount ?? true;
+  const storyCount = history.storyReads.length;
+  const articleCount = includeArticles ? history.articleClicks.length : 0;
+  const storyBuckets = countBuckets(history.storyReads);
+  const spectrumTotal = storyBuckets.left + storyBuckets.center + storyBuckets.right;
+
+  return {
+    storyCount,
+    articleCount,
+    leftPct: pct(storyBuckets.left, spectrumTotal),
+    centerPct: pct(storyBuckets.center, spectrumTotal),
+    rightPct: pct(storyBuckets.right, spectrumTotal),
+    leftStories: storyBuckets.left,
+    centerStories: storyBuckets.center,
+    rightStories: storyBuckets.right,
   };
 }
 
@@ -427,28 +486,48 @@ function sourceNameForClick(entry: ArticleClickEntry): string | null {
   return resolveSourceById(entry.sourceId)?.name ?? null;
 }
 
+function addSourceToOwnershipCounts(
+  counts: Map<string, { label: string; url: string | null; count: number }>,
+  seenSources: Set<string>,
+  sourceName: string,
+): void {
+  if (seenSources.has(sourceName)) return;
+  seenSources.add(sourceName);
+  const group = ownershipGroup(lookupMediaOwnership(sourceName));
+  const existing = counts.get(group.key);
+  if (existing) {
+    existing.count += 1;
+  } else {
+    counts.set(group.key, { label: group.label, url: group.url, count: 1 });
+  }
+}
+
 export function computeMediaOwnershipBreakdown(
   history: ReadingHistory,
   options?: { includeArticleClicks?: boolean },
 ): MediaOwnershipBreakdown {
   const includeArticles = options?.includeArticleClicks ?? readTrackArticleClicksEnabled();
-  if (!includeArticles) {
-    return { totalTracked: 0, rows: [] };
-  }
 
   const counts = new Map<string, { label: string; url: string | null; count: number }>();
-  for (const click of history.articleClicks) {
-    const sourceName = sourceNameForClick(click);
-    const group = ownershipGroup(sourceName ? lookupMediaOwnership(sourceName) : null);
-    const existing = counts.get(group.key);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      counts.set(group.key, { label: group.label, url: group.url, count: 1 });
+  const seenSources = new Set<string>();
+
+  for (const read of history.storyReads) {
+    for (const rawName of read.sourceNames ?? []) {
+      const sourceName = rawName.trim();
+      if (!sourceName) continue;
+      addSourceToOwnershipCounts(counts, seenSources, sourceName);
     }
   }
 
-  const totalTracked = history.articleClicks.length;
+  if (includeArticles) {
+    for (const click of history.articleClicks) {
+      const sourceName = sourceNameForClick(click);
+      if (!sourceName) continue;
+      addSourceToOwnershipCounts(counts, seenSources, sourceName);
+    }
+  }
+
+  const totalTracked = seenSources.size;
   const rows = [...counts.entries()]
     .map(([key, row]) => ({
       key,
@@ -460,6 +539,81 @@ export function computeMediaOwnershipBreakdown(
     .sort((a, b) => b.count - a.count);
 
   return { totalTracked, rows };
+}
+
+/** Top known media group by unique outlets read (excludes independent / unknown). */
+export function topKnownMediaOwnerRow(
+  breakdown: MediaOwnershipBreakdown,
+): MediaOwnershipBreakdownRow | null {
+  return breakdown.rows.find((row) => row.key !== "__independent__") ?? null;
+}
+
+export type FactualityDistributionRow = {
+  tier: FactualityTier;
+  label: string;
+  count: number;
+  pct: number;
+};
+
+export type FactualityDistribution = {
+  totalTracked: number;
+  rows: FactualityDistributionRow[];
+  /** Share of tracked outlets in High + Very High tiers. */
+  highFactualityPct: number;
+};
+
+function addSourceToFactualityCounts(
+  counts: Map<FactualityTier, number>,
+  seenSources: Set<string>,
+  sourceName: string,
+): void {
+  if (seenSources.has(sourceName)) return;
+  seenSources.add(sourceName);
+  const tier = resolveOutletFactualityTier(sourceName);
+  counts.set(tier, (counts.get(tier) ?? 0) + 1);
+}
+
+export function computeFactualityDistribution(
+  history: ReadingHistory,
+  options?: { includeArticleClicks?: boolean },
+): FactualityDistribution {
+  const includeArticles = options?.includeArticleClicks ?? readTrackArticleClicksEnabled();
+  const counts = new Map<FactualityTier, number>();
+  const seenSources = new Set<string>();
+
+  for (const read of history.storyReads) {
+    for (const rawName of read.sourceNames ?? []) {
+      const sourceName = rawName.trim();
+      if (!sourceName) continue;
+      addSourceToFactualityCounts(counts, seenSources, sourceName);
+    }
+  }
+
+  if (includeArticles) {
+    for (const click of history.articleClicks) {
+      const sourceName = sourceNameForClick(click);
+      if (!sourceName) continue;
+      addSourceToFactualityCounts(counts, seenSources, sourceName);
+    }
+  }
+
+  const totalTracked = seenSources.size;
+  const rows = FACTUALITY_TIER_ORDER.map((tier) => ({
+    tier,
+    label: FACTUALITY_TIER_LABEL[tier],
+    count: counts.get(tier) ?? 0,
+    pct: pct(counts.get(tier) ?? 0, totalTracked),
+  }));
+
+  const highCount = rows
+    .filter((row) => isHighFactualityTier(row.tier))
+    .reduce((sum, row) => sum + row.count, 0);
+
+  return {
+    totalTracked,
+    rows,
+    highFactualityPct: pct(highCount, totalTracked),
+  };
 }
 
 function topicMetaForId(topicId: ReadingTopicId): { labelEn: string; labelBn: string } {
@@ -496,40 +650,29 @@ export function computeTopicReadingBreakdown(history: ReadingHistory): TopicRead
 /** Demo slice for profile “Demo Data” tab. */
 export function demoMediaOwnershipBreakdown(): MediaOwnershipBreakdown {
   return {
-    totalTracked: 8,
+    totalTracked: 4,
     rows: [
       {
         key: "Transcom Group",
         label: "Transcom Group",
         url: "https://www.transcombd.com/",
-        count: 4,
+        count: 2,
         pct: 50,
       },
       {
         key: "Bashundhara Group",
         label: "Bashundhara Group",
         url: "https://www.bashundharagroup.com/",
-        count: 2,
+        count: 1,
         pct: 25,
       },
       {
         key: "__independent__",
         label: "Independent / unknown",
         url: null,
-        count: 2,
+        count: 1,
         pct: 25,
       },
-    ],
-  };
-}
-
-export function demoTopicReadingBreakdown(): TopicReadingBreakdown {
-  return {
-    totalStories: 6,
-    rows: [
-      { topicId: "politics", labelEn: "Politics", labelBn: "রাজনীতি", count: 3, pct: 50 },
-      { topicId: "news", labelEn: "News", labelBn: "সংবাদ", count: 2, pct: 33 },
-      { topicId: "economy", labelEn: "Economy", labelBn: "অর্থনীতি", count: 1, pct: 17 },
     ],
   };
 }
@@ -593,27 +736,4 @@ export function computeBlindspotReadingInsight(history: ReadingHistory): Blindsp
   };
 }
 
-/** Demo slice: “31% more blindspots for the right”. */
-export function demoBlindspotReadingInsight(): BlindspotReadingInsight {
-  return {
-    leftBlindspotReads: 2,
-    rightBlindspotReads: 3,
-    dominantSide: "right",
-    excessPct: 31,
-  };
-}
 
-/** Ground News–style demo slice for the profile “Demo Data” tab. */
-export const DEMO_MY_NEWS_BIAS_STATS: MyNewsBiasStats = {
-  storyCount: 6,
-  articleCount: 0,
-  leftPct: 31,
-  centerPct: 33,
-  rightPct: 36,
-  leftStories: 1,
-  centerStories: 1,
-  rightStories: 2,
-  leftArticles: 0,
-  centerArticles: 0,
-  rightArticles: 0,
-};

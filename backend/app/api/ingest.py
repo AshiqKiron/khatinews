@@ -20,7 +20,12 @@ from app.services.ingest_live import (
     publish_inline_ingest_error,
     publish_inline_ingest_success,
 )
-from app.services.ingest_queue import enqueue_rss_ingest, get_active_ingest_job_status, get_ingest_job_status
+from app.services.ingest_queue import (
+    can_enqueue_rss_ingest,
+    enqueue_rss_ingest,
+    get_active_ingest_job_status,
+    get_ingest_job_status,
+)
 from app.services.ops_alerts import notify_ingest_failed, notify_ingest_finished
 from app.services.ingest_response import ingest_response_from_result
 from app.services.rss_ingestion import IngestResult, run_rss_ingest
@@ -112,7 +117,7 @@ async def trigger_rss_ingest(
             detail="Ingest is already running. Wait for it to finish, then try again.",
         )
 
-    if settings.ingest_uses_queue:
+    if can_enqueue_rss_ingest():
         try:
             task = enqueue_rss_ingest(trigger="manual")
         except Exception as exc:

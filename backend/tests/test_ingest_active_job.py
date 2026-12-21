@@ -14,7 +14,13 @@ from app.services.ingest_active_job import (
     read_active_ingest_job_id,
     remember_active_ingest_job,
 )
-from app.services.ingest_queue import _ingest_job_id_from_snapshot, get_active_ingest_job_status
+from app.services.ingest_queue import (
+    _ingest_job_id_from_snapshot,
+    can_enqueue_rss_ingest,
+    celery_ingest_workers_available,
+    get_active_ingest_job_status,
+    get_ingest_job_status,
+)
 
 
 class _MemoryRedis:
@@ -151,6 +157,28 @@ def test_worker_snapshot_picks_the_ingest_task() -> None:
         )
         == "job-live"
     )
+
+
+def test_can_enqueue_requires_redis_and_workers(monkeypatch) -> None:
+    monkeypatch.setattr("app.services.ingest_queue.celery_ingest_workers_available", lambda: False)
+    assert can_enqueue_rss_ingest() is False
+
+    monkeypatch.setattr("app.services.ingest_queue.celery_ingest_workers_available", lambda: True)
+    assert can_enqueue_rss_ingest() is True
+
+
+def test_pending_job_fails_fast_without_workers(monkeypatch) -> None:
+    monkeypatch.setattr("app.services.ingest_queue.celery_ingest_workers_available", lambda: False)
+
+    class _PendingResult:
+        state = "PENDING"
+        info = None
+        result = None
+
+    monkeypatch.setattr("app.services.ingest_queue.AsyncResult", lambda *_a, **_k: _PendingResult())
+    status = get_ingest_job_status("orphan-job")
+    assert status.status == "FAILURE"
+    assert "worker" in (status.error or "").lower()
 
 
 def test_active_status_uses_a_worker_when_redis_is_empty(monkeypatch) -> None:

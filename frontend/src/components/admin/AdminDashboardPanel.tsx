@@ -16,6 +16,7 @@ import type { AdminSystemInfo } from "@/lib/admin-system-info";
 import { DEV_BACKEND_ORIGIN } from "@/lib/api-base";
 import { fetchJsonSafe, type SafeFetchResult } from "@/lib/api-resilience";
 import { safeHttpUrl } from "@/lib/safe-url";
+import { storyPath } from "@/lib/story-share";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -273,7 +274,7 @@ export function AdminDashboardPanel({
                 {overview.recent_clusters.map((cluster) => (
                   <li key={cluster.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <div>
-                      <Link href={`/story/${cluster.slug}`} className="text-zinc-100 hover:text-accent">
+                      <Link href={storyPath(cluster.slug)} className="text-zinc-100 hover:text-accent">
                         {cluster.title}
                       </Link>
                       <p className="text-xs text-zinc-500">{formatWhen(cluster.created_at)}</p>

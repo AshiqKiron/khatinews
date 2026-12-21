@@ -12,8 +12,7 @@ import {
   setStoryFollowed,
   type FollowedStoryRecord,
 } from "@/lib/followed-stories";
-import { storySubtitle } from "@/lib/mixed-script-text";
-import { encodeRouteSlug } from "@/lib/route-slug";
+import { storyApiPath, storyPath } from "@/lib/story-share";
 import { readReadingHistory } from "@/lib/reading-history";
 
 type Props = {
@@ -64,7 +63,7 @@ function rowFromRecord(record: FollowedStoryRecord): SavedRow {
 
 async function fetchStoryRow(slug: string): Promise<SavedRow | null> {
   try {
-    const response = await fetch(`/api/story/${encodeRouteSlug(slug)}`);
+    const response = await fetch(storyApiPath(slug));
     if (!response.ok) return null;
     const payload = (await response.json()) as { story?: Story };
     if (!payload.story) return null;
@@ -134,44 +133,38 @@ export function ProfileSavedNewsSection({ isPro, proKnown }: Props) {
   return (
     <section className="space-y-3" aria-labelledby="saved-news-heading">
       <div>
-        <h2 id="saved-news-heading" className="text-lg font-semibold text-zinc-100">
-          Saved news
+        <h2 id="saved-news-heading" className="font-bengali text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          সংরক্ষিত খবর
         </h2>
-        <p className="font-bengali text-xs text-zinc-500">সংরক্ষিত খবর · stories you follow on this device</p>
+        <p className="font-bengali text-xs text-zinc-500">এই ডিভাইসে ফলো করা খবর</p>
       </div>
 
       {records.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-zinc-800 px-4 py-6 text-sm text-zinc-500">
-          No saved stories yet. Tap{" "}
-          <span className="font-bengali text-zinc-400">ফলো টপিক</span> on a story to add it here.
+        <p className="font-bengali rounded-lg border border-dashed border-zinc-300 px-4 py-6 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
+          এখনো কোনো খবর সংরক্ষিত নয়। স্টোরিতে <span className="text-zinc-400">ফলো</span> চাপলে এখানে যোগ হবে।
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-800/80 rounded-xl border border-zinc-800/90 bg-ink-900/40">
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800/80 dark:border-zinc-800/90 dark:bg-ink-900/40">
           {rows.map((row) => (
             <li key={row.slug} className="flex gap-3 px-4 py-3 sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
                 <Link
-                  href={`/story/${row.slug}`}
-                  className="story-title-bn block text-sm font-medium leading-snug text-zinc-100 hover:text-white"
+                  href={storyPath(row.slug)}
+                  className="story-title-bn block text-sm font-medium leading-snug text-zinc-900 hover:text-accent dark:text-zinc-100 dark:hover:text-white"
                   lang="bn"
                 >
                   {row.titleBn}
                 </Link>
-                {row.titleEn && storySubtitle(row.titleEn, row.titleBn) ? (
-                  <p className="mt-0.5 truncate text-xs text-zinc-500">{row.titleEn}</p>
-                ) : null}
                 {typeof row.sourceCount === "number" ? (
-                  <p className="mt-1 text-xs text-zinc-600">
-                    {row.sourceCount} {row.sourceCount === 1 ? "source" : "sources"} · {row.sourceCount} উৎস
-                  </p>
+                  <p className="mt-1 font-bengali text-xs text-zinc-600">{row.sourceCount}টি উৎস</p>
                 ) : null}
               </div>
               <button
                 type="button"
                 onClick={() => setStoryFollowed(row.slug, false)}
-                className="shrink-0 rounded-full border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-200"
+                className="shrink-0 rounded-full border border-zinc-300 px-3 py-1.5 font-bengali text-xs font-medium text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-200"
               >
-                Unfollow
+                আনফলো
               </button>
             </li>
           ))}
@@ -179,8 +172,8 @@ export function ProfileSavedNewsSection({ isPro, proKnown }: Props) {
       )}
 
       {loading && records.length > 0 ? (
-        <p className="text-xs text-zinc-600" aria-live="polite">
-          Refreshing story details…
+        <p className="font-bengali text-xs text-zinc-600" aria-live="polite">
+          খবরের বিবরণ আপডেট হচ্ছে…
         </p>
       ) : null}
     </section>

@@ -387,6 +387,36 @@ body {
   }
 }
 
+.profile-panel {
+  @apply overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm;
+  @apply dark:border-zinc-800 dark:bg-ink-950 dark:shadow-none;
+}
+
+.profile-panel__header {
+  @apply border-b border-zinc-200 bg-zinc-50;
+  @apply dark:border-zinc-800 dark:bg-zinc-900/80;
+}
+
+.profile-chart-bar {
+  @apply w-full bg-zinc-800 transition-[height] duration-300;
+  @apply dark:bg-zinc-100;
+}
+
+.profile-meter-track {
+  @apply h-2 overflow-hidden rounded-full bg-zinc-200;
+  @apply dark:bg-zinc-800/90;
+}
+
+.profile-meter-fill {
+  @apply h-full rounded-full bg-zinc-700 transition-[width] duration-300;
+  @apply dark:bg-zinc-100;
+}
+
+.profile-bias-neutral {
+  @apply bg-zinc-300 text-zinc-900;
+  @apply dark:bg-zinc-200 dark:text-zinc-900;
+}
+
 .plans-frame {
   width: 100%;
   max-width: 64rem;

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { storyPath } from "@/lib/story-share";
+
 import type { Cluster } from "@/lib/api";
 
 type Props = {
@@ -11,7 +13,7 @@ export function HeadlineClashCard({ cluster }: Props) {
     <article className="rounded-xl border border-zinc-800 bg-ink-900/60 p-5 shadow-lg shadow-black/20">
       <p className="text-xs uppercase tracking-widest text-zinc-500">Headline clash</p>
       <h2 className="mt-2 font-display text-lg leading-snug text-zinc-50">
-        <Link href={`/story/${cluster.slug}`} className="text-inherit no-underline">
+        <Link href={storyPath(cluster.slug)} className="text-inherit no-underline">
           {cluster.title}
         </Link>
       </h2>

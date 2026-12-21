@@ -9,8 +9,8 @@ type Props = {
 
 export function ProfileProUpsell({ titleEn, titleBn, bodyEn, bodyBn }: Props) {
   return (
-    <section className="rounded-xl border border-dashed border-zinc-800 bg-ink-900/30 px-4 py-8 text-center">
-      <p className="text-sm font-medium text-zinc-200">{titleEn}</p>
+    <section className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-8 text-center dark:border-zinc-800 dark:bg-ink-900/30">
+      <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{titleEn}</p>
       {titleBn ? <p className="mt-0.5 font-bengali text-xs text-zinc-600">{titleBn}</p> : null}
       <p className="mt-2 text-sm text-zinc-500">{bodyEn}</p>
       {bodyBn ? <p className="mt-1 font-bengali text-xs text-zinc-600">{bodyBn}</p> : null}

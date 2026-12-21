@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.app_setting import AppSetting
-from app.services.ingest_queue import enqueue_rss_ingest
+from app.core.rate_limit import redis_unreachable
+from app.services.ingest_queue import can_enqueue_rss_ingest, enqueue_rss_ingest
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +117,14 @@ async def run_scheduled_ingest_if_due(session: AsyncSession) -> dict[str, object
     await mark_ingest_scheduled(session, now)
     await session.commit()
 
-    if settings.ingest_uses_queue:
-        task = enqueue_rss_ingest(trigger="automatic")
-        return {"triggered": True, "job_id": task.id, "interval_minutes": interval}
+    if can_enqueue_rss_ingest():
+        try:
+            task = enqueue_rss_ingest(trigger="automatic")
+        except Exception as exc:
+            if not redis_unreachable(exc):
+                raise
+        else:
+            return {"triggered": True, "job_id": task.id, "interval_minutes": interval}
 
     from app.services.ingest_runs import record_ingest_failure, record_ingest_success
     from app.services.ops_alerts import notify_ingest_failed, notify_ingest_finished, notify_ingest_started

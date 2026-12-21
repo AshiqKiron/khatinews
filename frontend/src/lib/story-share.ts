@@ -18,6 +18,10 @@ export function storyPath(slug: string): string {
   return `/story/${encodeRouteSlug(slug)}`;
 }
 
+export function storyApiPath(slug: string): string {
+  return `/api/story/${encodeRouteSlug(slug)}`;
+}
+
 export function resolvePublicSiteOrigin(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   if (configured) return configured;

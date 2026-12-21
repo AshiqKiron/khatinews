@@ -5,6 +5,7 @@ import { BrowseArticlesSection } from "@/components/BrowseArticlesSection";
 import { BrowseClustersSection } from "@/components/BrowseClustersSection";
 import { DEMO_STORIES } from "@/lib/demo-data";
 import { FEED_PAGE_SIZE } from "@/lib/subscription-features";
+import { storyPath } from "@/lib/story-share";
 import { getBrowseClusters, getLatestArticlesFeed } from "@/lib/stories";
 
 export default async function BrowsePage({
@@ -42,7 +43,7 @@ export default async function BrowsePage({
           <h2 lang="bn" className="story-title-bn mt-1 text-xl font-semibold leading-snug">
             {activeStory.titleBn}
           </h2>
-          <Link href={`/story/${activeStory.slug}`} className="mt-3 inline-block text-sm text-accent">
+          <Link href={storyPath(activeStory.slug)} className="mt-3 inline-block text-sm text-accent">
             Open full coverage →
           </Link>
         </section>

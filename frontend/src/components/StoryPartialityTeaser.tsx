@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Story } from "@/lib/demo-data";
 import { coverageStats } from "@/lib/coverage";
 import { PERSPECTIVE_META, spectrumCopy } from "@/lib/perspectives";
+import { storyPath } from "@/lib/story-share";
 import { coverageSpectrumModeForStory } from "@/lib/story-topics";
 
 const MIN_SOURCES = 2;
@@ -19,7 +20,7 @@ export function StoryPartialityTeaser({ story }: Props) {
 
   const leanMeta = PERSPECTIVE_META[stats.dominantPerspective];
   const leanCopy = spectrumCopy(stats.dominantPerspective, "government");
-  const href = `/story/${story.slug}#coverage-details`;
+  const href = `${storyPath(story.slug)}#coverage-details`;
 
   return (
     <Link

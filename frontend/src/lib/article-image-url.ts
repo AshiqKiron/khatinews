@@ -41,3 +41,16 @@ export function resolveStoryLeadImageUrl(story: {
   }
   return STORY_IMAGE_PLACEHOLDER;
 }
+
+/** Real lead photo only — null when RSS / preview omitted or resolved to the static placeholder. */
+export function optionalStoryLeadImageUrl(story: Parameters<typeof resolveStoryLeadImageUrl>[0]): string | null {
+  const resolved = resolveStoryLeadImageUrl(story);
+  return isArticlePlaceholderSrc(resolved) ? null : resolved;
+}
+
+/** Real article photo only — null when missing or placeholder. */
+export function optionalArticleImageUrl(imageUrl?: string | null): string | null {
+  if (imageUrl == null || !String(imageUrl).trim()) return null;
+  const resolved = resolveArticleImageUrl(imageUrl);
+  return isArticlePlaceholderSrc(resolved) ? null : resolved;
+}

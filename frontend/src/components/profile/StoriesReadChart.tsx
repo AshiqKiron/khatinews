@@ -17,9 +17,9 @@ type Props = {
 };
 
 const RANGES: { id: StoriesReadRange; label: string }[] = [
-  { id: "day", label: "Day" },
-  { id: "week", label: "Week" },
-  { id: "month", label: "Month" },
+  { id: "day", label: "দিন" },
+  { id: "week", label: "সপ্তাহ" },
+  { id: "month", label: "মাস" },
 ];
 
 function axisLabelIndices(length: number, maxLabels = 6): number[] {
@@ -34,15 +34,15 @@ function axisLabelIndices(length: number, maxLabels = 6): number[] {
   return [...new Set(indices)].sort((a, b) => a - b);
 }
 
-function compareCopy(pct: number): { lead: string; pct: number; tail: string } {
+function compareCopyBn(pct: number): string {
   const abs = Math.abs(pct);
   if (pct > 0) {
-    return { lead: "You've read ", pct: abs, tail: "% more stories than last week" };
+    return `গত সপ্তাহের তুলনায় ${abs}% বেশি খবর পড়েছেন।`;
   }
   if (pct < 0) {
-    return { lead: "You've read ", pct: abs, tail: "% fewer stories than last week" };
+    return `গত সপ্তাহের তুলনায় ${abs}% কম খবর পড়েছেন।`;
   }
-  return { lead: "You've read ", pct: 0, tail: "% more stories than last week" };
+  return "গত সপ্তাহের তুলনায় পড়া খবরের সংখ্যা একই।";
 }
 
 function StoriesIcon({ className }: { className?: string }) {
@@ -79,21 +79,17 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
   );
 
   const labelIndices = useMemo(() => axisLabelIndices(chart.buckets.length), [chart.buckets.length]);
-  const compare = compareCopy(chart.weekOverWeekPct);
+  const compareBn = compareCopyBn(chart.weekOverWeekPct);
 
   return (
-    <section
-      className="overflow-hidden rounded-xl border border-zinc-800 bg-ink-950"
-      aria-label="Stories read over time"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/80 px-4 py-3">
+    <section className="profile-panel" aria-label="Stories read over time">
+      <div className="profile-panel__header flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <StoriesIcon className="h-5 w-5 text-zinc-100" />
-          <h2 className="text-base font-semibold text-zinc-50">Stories Read</h2>
-          <span className="font-bengali text-sm font-normal text-zinc-500">পড়া খবর</span>
+          <StoriesIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
+          <h2 className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50">পড়া খবর</h2>
         </div>
         <div
-          className="inline-flex overflow-hidden rounded-md border border-zinc-600 text-xs font-medium"
+          className="inline-flex overflow-hidden rounded-md border border-zinc-300 text-xs font-medium dark:border-zinc-600"
           role="group"
           aria-label="Chart time range"
         >
@@ -104,11 +100,11 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
                 key={item.id}
                 type="button"
                 onClick={() => setRange(item.id)}
-                className={`min-w-[3.25rem] px-3 py-1.5 transition ${
+                className={`font-bengali min-w-[3.5rem] whitespace-nowrap px-3 py-1.5 transition ${
                   selected
-                    ? "bg-zinc-100 text-zinc-950"
-                    : "bg-ink-950 text-zinc-200 hover:bg-zinc-900"
-                } ${item.id !== "month" ? "border-r border-zinc-600" : ""}`}
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                    : "bg-white text-zinc-700 hover:bg-zinc-100 dark:bg-ink-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+                } ${item.id !== "month" ? "border-r border-zinc-300 dark:border-zinc-600" : ""}`}
                 aria-pressed={selected}
               >
                 {item.label}
@@ -125,14 +121,14 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
             aria-hidden
           >
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="border-t border-zinc-800/80" />
+              <div key={i} className="border-t border-zinc-200 dark:border-zinc-800/80" />
             ))}
           </div>
           <div className="relative flex h-[calc(100%-1.25rem)] items-end gap-px">
             {chart.buckets.map((bucket) => (
               <div key={bucket.key} className="flex h-full min-w-0 flex-1 flex-col justify-end">
                 <div
-                  className="w-full bg-zinc-100 transition-[height] duration-300"
+                  className="profile-chart-bar"
                   style={{
                     height: bucket.count > 0 ? `${(bucket.count / maxCount) * 100}%` : "0%",
                     minHeight: bucket.count > 0 ? 2 : 0,
@@ -142,7 +138,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
               </div>
             ))}
           </div>
-          <div className="relative mt-2 h-5 border-t border-zinc-200">
+          <div className="relative mt-2 h-5 border-t border-zinc-300 dark:border-zinc-200">
             {labelIndices.map((index) => {
               const bucket = chart.buckets[index];
               if (!bucket) return null;
@@ -150,7 +146,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
               return (
                 <span
                   key={bucket.key}
-                  className="absolute top-1.5 -translate-x-1/2 whitespace-nowrap text-[10px] tabular-nums text-zinc-400 sm:text-[11px]"
+                  className="absolute top-1.5 -translate-x-1/2 whitespace-nowrap text-[10px] tabular-nums text-zinc-600 dark:text-zinc-400 sm:text-[11px]"
                   style={{ left: `${leftPct}%` }}
                 >
                   {formatStoriesReadAxisLabel(bucket.start, range)}
@@ -160,14 +156,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
           </div>
         </div>
 
-        <p className="mt-4 text-sm text-zinc-400">
-          {compare.lead}
-          <span className="font-semibold tabular-nums text-[#c5a377]">{compare.pct}%</span>
-          {compare.tail}
-          <span className="mt-0.5 block font-bengali text-xs text-zinc-600">
-            গত সপ্তাহের তুলনায় পড়া খবরের সংখ্যা
-          </span>
-        </p>
+        <p className="mt-4 font-bengali text-sm text-zinc-600 dark:text-zinc-400">{compareBn}</p>
       </div>
     </section>
   );

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ArticleImage } from "@/components/ArticleImage";
-import { resolveStoryLeadImageUrl } from "@/lib/article-image-url";
+import { optionalStoryLeadImageUrl } from "@/lib/article-image-url";
 import { readTopStoriesCache } from "@/lib/client-story-cache";
 import type { Story } from "@/lib/demo-data";
 import { HOME_TOP_STORIES_LIMIT } from "@/lib/subscription-features";
+import { storyPath } from "@/lib/story-share";
 import { storyMatchesTopic, topicIdForStory } from "@/lib/story-topics";
 
 type Props = {
@@ -66,18 +67,21 @@ export function StoryRelatedStories({ story, limit = 5 }: Props) {
       </h2>
       <ul className="mt-4 space-y-3">
         {related.map((item) => {
-          const image = resolveStoryLeadImageUrl(item);
+          const image = optionalStoryLeadImageUrl(item);
           return (
             <li key={item.slug}>
               <Link
-                href={`/story/${item.slug}`}
-                className="group flex gap-3 rounded-md transition hover:bg-zinc-50 dark:hover:bg-neutral-800/50"
+                href={storyPath(item.slug)}
+                className={`group flex rounded-md transition hover:bg-zinc-50 dark:hover:bg-neutral-800/50 ${image ? "gap-3" : ""}`}
               >
-                <ArticleImage
-                  src={image}
-                  alt=""
-                  className="h-14 w-20 shrink-0 rounded-md object-cover"
-                />
+                {image ? (
+                  <ArticleImage
+                    src={image}
+                    alt=""
+                    fallbackOnError={false}
+                    className="h-14 w-20 shrink-0 rounded-md object-cover"
+                  />
+                ) : null}
                 <div className="min-w-0 flex-1 py-0.5">
                   <p className="story-title-bn text-sm leading-snug text-zinc-900 group-hover:text-accent dark:text-zinc-100">
                     {item.titleBn}

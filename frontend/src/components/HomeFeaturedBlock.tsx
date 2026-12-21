@@ -5,6 +5,7 @@ import { SpectrumBar } from "@/components/SpectrumBar";
 import { resolveStoryLeadImageUrl } from "@/lib/article-image-url";
 import type { Story } from "@/lib/demo-data";
 import { formatStoryHeroDateEn, storyDisplayIso } from "@/lib/story-card-date";
+import { storyPath } from "@/lib/story-share";
 import { topicMetaForStory } from "@/lib/story-topics";
 
 type Props = {
@@ -35,7 +36,7 @@ export function HomeFeaturedBlock({ featured }: Props) {
   return (
     <section className="home-hero editorial-rule-b pb-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start lg:gap-12">
-        <Link href={`/story/${featured.slug}`} className="group block min-w-0">
+        <Link href={storyPath(featured.slug)} className="group block min-w-0">
           <ArticleImage
             src={leadImage}
             alt=""
@@ -46,7 +47,7 @@ export function HomeFeaturedBlock({ featured }: Props) {
         <article className="flex min-w-0 flex-col">
           <h2 className="story-title-bn text-2xl leading-tight text-zinc-900 sm:text-3xl lg:text-[2rem] dark:text-zinc-50">
             <Link
-              href={`/story/${featured.slug}`}
+              href={storyPath(featured.slug)}
               className="text-inherit no-underline hover:text-accent dark:hover:text-inherit"
             >
               {featured.titleBn}

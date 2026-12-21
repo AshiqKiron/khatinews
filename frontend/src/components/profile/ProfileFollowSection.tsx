@@ -19,6 +19,7 @@ import {
 } from "@/lib/followed-topics";
 import { readFollowedStorySlugs, toggleStoryFollowed } from "@/lib/followed-stories";
 import { DEMO_STORIES } from "@/lib/demo-data";
+import { storyPath } from "@/lib/story-share";
 import { HOME_STORY_TOPICS } from "@/lib/story-topics";
 import type { ProOnlyFeatureId } from "@/lib/subscription-features";
 
@@ -31,7 +32,7 @@ type Props = {
 function followChipClass(following: boolean) {
   return following
     ? "border-accent/40 bg-accent/15 text-accent dark:border-white/30 dark:bg-white/10 dark:text-neutral-50"
-    : "border-zinc-800 bg-ink-900/60 text-zinc-300 hover:border-zinc-600 hover:text-zinc-100";
+    : "border-zinc-300 bg-zinc-100 text-zinc-800 hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-800 dark:bg-ink-900/60 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-100";
 }
 
 function FollowToggleButton({
@@ -135,39 +136,34 @@ export function ProfileFollowSection({ demo, isPro, proKnown }: Props) {
 
   return (
     <>
-      <section
-        className="space-y-6 rounded-xl border border-zinc-800 bg-ink-950"
-        aria-labelledby="profile-following-heading"
-      >
-        <div className="border-b border-zinc-800 px-4 py-3">
-          <h2 id="profile-following-heading" className="text-base font-semibold text-zinc-50">
-            Topics & people to follow
+      <section className="profile-panel space-y-6" aria-labelledby="profile-following-heading">
+        <div className="profile-panel__header px-4 py-3">
+          <h2 id="profile-following-heading" className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50">
+            টপিক ও ব্যক্তি ফলো
           </h2>
-          <p className="text-sm text-zinc-400">Manage story, topic, and figure alerts on this device.</p>
-          <p className="font-bengali text-xs text-zinc-500">টপিক ও ব্যক্তি ফলো — Pro-তে অ্যালার্ট (শীঘ্রই)</p>
+          <p className="font-bengali text-xs text-zinc-500">Pro-তে অ্যালার্ট (শীঘ্রই) · এই ডিভাইসে পরিচালনা</p>
         </div>
 
         <div className="space-y-5 px-4 pb-5">
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium text-zinc-200">Stories you follow</h3>
-              <p className="font-bengali text-xs text-zinc-600">ফলো করা খবর (ক্লাস্টার)</p>
+              <h3 className="font-bengali text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                ফলো করা খবর (ক্লাস্টার)
+              </h3>
             </div>
             {storyLabels.length === 0 ? (
-              <p className="text-sm text-zinc-500">
-                Tap <span className="font-bengali text-zinc-400">ফলো টপিক</span> on home or story pages when you have
-                Pro.
+              <p className="font-bengali text-sm text-zinc-500">
+                Pro থাকলে হোম বা স্টোরি পেজে <span className="text-zinc-400">ফলো</span> চাপুন।
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+              <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
                 {storyLabels.map((row) => (
                   <li key={row.slug} className="flex items-center gap-3 px-3 py-2.5">
                     <Link
-                      href={`/story/${row.slug}`}
-                      className="min-w-0 flex-1 font-bengali text-sm text-zinc-100 hover:text-accent"
+                      href={storyPath(row.slug)}
+                      className="min-w-0 flex-1 font-bengali text-sm text-zinc-900 hover:text-accent dark:text-zinc-100"
                     >
                       {row.titleBn}
-                      <span className="mt-0.5 block truncate text-xs text-zinc-500">{row.titleEn}</span>
                     </Link>
                     {!demo ? (
                       <FollowToggleButton
@@ -186,9 +182,9 @@ export function ProfileFollowSection({ demo, isPro, proKnown }: Props) {
 
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium text-zinc-200">Topics</h3>
-              <p className="text-xs text-zinc-500">Home feed categories — radar alerts on Pro.</p>
-              <p className="font-bengali text-xs text-zinc-600">টপিক · হোম ফিড বিভাগ</p>
+              <h3 className="font-bengali text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                টপিক · হোম ফিড বিভাগ
+              </h3>
             </div>
             <ul className="space-y-2">
               {HOME_STORY_TOPICS.map((topic) => {
@@ -196,13 +192,15 @@ export function ProfileFollowSection({ demo, isPro, proKnown }: Props) {
                 return (
                   <li
                     key={topic.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-ink-900/40 px-3 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-ink-900/40"
                   >
                     <div className="min-w-0">
-                      <Link href={`/?topic=${topic.id}`} className="text-sm font-medium text-zinc-100 hover:text-accent">
-                        {topic.labelEn}
+                      <Link
+                        href={`/?topic=${topic.id}`}
+                        className="font-bengali text-sm font-medium text-zinc-900 hover:text-accent dark:text-zinc-100"
+                      >
+                        {topic.labelBn}
                       </Link>
-                      <p className="font-bengali text-xs text-zinc-500">{topic.labelBn}</p>
                     </div>
                     {!demo ? (
                       <FollowToggleButton
@@ -227,9 +225,9 @@ export function ProfileFollowSection({ demo, isPro, proKnown }: Props) {
 
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium text-zinc-200">People</h3>
-              <p className="text-xs text-zinc-500">Figures and editors we often see across outlets.</p>
-              <p className="font-bengali text-xs text-zinc-600">ব্যক্তি · রাজনীতি ও মিডিয়া</p>
+              <h3 className="font-bengali text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                ব্যক্তি · রাজনীতি ও মিডিয়া
+              </h3>
             </div>
             <ul className="space-y-2">
               {BD_FOLLOW_PEOPLE.map((person) => {
@@ -237,15 +235,11 @@ export function ProfileFollowSection({ demo, isPro, proKnown }: Props) {
                 return (
                   <li
                     key={person.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-ink-900/40 px-3 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-ink-900/40"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-zinc-100">{person.nameEn}</p>
-                      <p className="font-bengali text-sm text-zinc-200">{person.nameBn}</p>
-                      <p className="text-xs text-zinc-500">
-                        {person.roleEn}
-                        <span className="font-bengali text-zinc-600"> · {person.roleBn}</span>
-                      </p>
+                      <p className="font-bengali text-sm font-medium text-zinc-900 dark:text-zinc-100">{person.nameBn}</p>
+                      <p className="font-bengali text-xs text-zinc-500">{person.roleBn}</p>
                     </div>
                     {!demo ? (
                       <FollowToggleButton
