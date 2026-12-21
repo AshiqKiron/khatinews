@@ -57,6 +57,35 @@ def sources_failed_count(result: IngestResult) -> int:
     return sum(1 for row in result.source_outcomes if row.status == "failed")
 
 
+def ingest_has_partial_progress(result: IngestResult | None) -> bool:
+    if result is None:
+        return False
+    return (
+        result.sources_processed > 0
+        or result.articles_created > 0
+        or result.articles_fetched > 0
+        or bool(result.source_outcomes)
+        or bool(result.errors)
+    )
+
+
+def ingest_abort_error_note(error: BaseException, result: IngestResult | None) -> str:
+    """Crash message plus how far the pull got before aborting."""
+    crash = public_exception_text(error, limit=_ERROR_LIMIT)
+    if not ingest_has_partial_progress(result):
+        return crash[:_ERROR_LIMIT]
+    assert result is not None
+    progress = (
+        f"Aborted after {result.sources_processed} source(s); "
+        f"{result.articles_created} article(s) created"
+    )
+    feed_note = ingest_failure_note(result)
+    parts = [crash, progress]
+    if feed_note:
+        parts.append(feed_note)
+    return redact_secrets(" — ".join(parts))[:_ERROR_LIMIT]
+
+
 def ingest_run_to_read(row: IngestRun) -> dict[str, object]:
     status = row.status if row.status in _STATUSES else "failed"
     trigger = row.trigger if row.trigger in _TRIGGERS else "manual"
@@ -101,20 +130,26 @@ async def record_ingest_success(*, trigger: str, started_at: datetime, result: I
     )
 
 
-async def record_ingest_failure(*, trigger: str, started_at: datetime, error: BaseException) -> None:
-    message = public_exception_text(error, limit=_ERROR_LIMIT)
+async def record_ingest_failure(
+    *,
+    trigger: str,
+    started_at: datetime,
+    error: BaseException,
+    result: IngestResult | None = None,
+) -> None:
+    partial = ingest_has_partial_progress(result)
     await _save_run(
         trigger=normalize_ingest_trigger(trigger),
         started_at=started_at,
         status="failed",
-        sources_processed=0,
-        sources_failed=0,
-        articles_fetched=0,
-        articles_created=0,
-        articles_skipped_duplicate=0,
-        clusters_created=0,
-        feeds_not_modified=0,
-        error=message[:_ERROR_LIMIT],
+        sources_processed=result.sources_processed if partial and result else 0,
+        sources_failed=sources_failed_count(result) if partial and result else 0,
+        articles_fetched=result.articles_fetched if partial and result else 0,
+        articles_created=result.articles_created if partial and result else 0,
+        articles_skipped_duplicate=result.articles_skipped_duplicate if partial and result else 0,
+        clusters_created=result.clusters_created if partial and result else 0,
+        feeds_not_modified=result.feeds_not_modified if partial and result else 0,
+        error=ingest_abort_error_note(error, result),
     )
 
 

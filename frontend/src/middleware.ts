@@ -24,6 +24,7 @@ function withSecurityHeaders(response: NextResponse): NextResponse {
 
 const SUPABASE_SESSION_PATH_PREFIXES = [
   "/browse",
+  "/search",
   "/sign-in",
   "/sign-up",
   "/auth",

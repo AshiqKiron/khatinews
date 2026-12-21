@@ -28,6 +28,7 @@ from app.services.ingest_schedule import (
     get_ingest_interval_minutes,
     get_ingest_last_scheduled_at,
     ingest_scheduler_active,
+    ingest_scheduler_driver,
     set_ingest_interval_minutes,
 )
 
@@ -55,6 +56,7 @@ async def _ingest_schedule_response(session: AsyncSession) -> AdminIngestSchedul
         interval_minutes=await get_ingest_interval_minutes(session),
         allowed_intervals_minutes=list(ALLOWED_INGEST_INTERVAL_MINUTES),
         scheduler_enabled=ingest_scheduler_active(),
+        scheduler_driver=ingest_scheduler_driver(),
         last_scheduled_at=await get_ingest_last_scheduled_at(session),
     )
 

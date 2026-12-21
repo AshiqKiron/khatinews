@@ -23,10 +23,13 @@ export type AdminOverview = {
   recent_ingest_runs?: AdminIngestRun[];
 };
 
+export type IngestSchedulerDriver = "celery_beat" | "api_process" | "off";
+
 export type AdminIngestSchedule = {
   interval_minutes: number;
   allowed_intervals_minutes: number[];
   scheduler_enabled: boolean;
+  scheduler_driver: IngestSchedulerDriver;
   last_scheduled_at: string | null;
 };
 

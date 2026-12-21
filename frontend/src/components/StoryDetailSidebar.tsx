@@ -1,4 +1,4 @@
-import { StoryCoverageSidebarBars } from "@/components/StoryCoverageSidebarBars";
+import { StoryCoverageDetails } from "@/components/StoryCoverageDetails";
 import { StoryRelatedStories } from "@/components/StoryRelatedStories";
 import type { Story } from "@/lib/demo-data";
 
@@ -9,7 +9,7 @@ type Props = {
 export function StoryDetailSidebar({ story }: Props) {
   return (
     <div className="space-y-6">
-      <StoryCoverageSidebarBars story={story} />
+      <StoryCoverageDetails story={story} density="sidebar" />
       <StoryRelatedStories story={story} />
     </div>
   );

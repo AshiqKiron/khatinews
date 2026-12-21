@@ -101,19 +101,24 @@ async def _run_rss_ingest(trigger: str = "manual") -> dict[str, object]:
     from app.services.ingest_response import ingest_response_from_result
     from app.services.ingest_runs import record_ingest_failure, record_ingest_success
     from app.services.ops_alerts import notify_ingest_failed, notify_ingest_finished, notify_ingest_started
-    from app.services.rss_ingestion import run_rss_ingest
+    from app.services.rss_ingestion import IngestResult, run_rss_ingest
 
     job_id = _current_job_id()
     _announce_ingest_started()
     started_at = datetime.now(timezone.utc)
     channel = _alert_channel(trigger)
     await notify_ingest_started(channel=channel)
+    result = IngestResult()
     try:
         async with SessionLocal() as session:
-            result = await run_rss_ingest(session, on_source_finished=_ingest_progress_callback)
+            result = await run_rss_ingest(
+                session,
+                result=result,
+                on_source_finished=_ingest_progress_callback,
+            )
     except Exception as exc:
         await notify_ingest_failed(exc, channel=channel)
-        await record_ingest_failure(trigger=trigger, started_at=started_at, error=exc)
+        await record_ingest_failure(trigger=trigger, started_at=started_at, error=exc, result=result)
         raise
     else:
         await notify_ingest_finished(result, channel=channel)

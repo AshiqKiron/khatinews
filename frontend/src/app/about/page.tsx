@@ -64,8 +64,8 @@ const team: {
 export default function AboutPage() {
   return (
     <div className="space-y-16 pb-8 sm:space-y-20">
-      <section className="mx-auto max-w-3xl rounded-3xl border border-zinc-200 bg-zinc-100/80 px-6 py-12 text-center sm:px-10 sm:py-14 dark:border-zinc-800 dark:bg-zinc-900/50">
-        <p className="inline-flex rounded-full border border-zinc-200 bg-white px-4 py-1 text-sm font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100">
+      <section className="mx-auto max-w-3xl rounded-3xl border border-zinc-800/80 bg-ink-900/50 px-6 py-12 text-center sm:px-10 sm:py-14">
+        <p className="inline-flex rounded-full border border-zinc-800 bg-ink-900/40 px-4 py-1 text-sm font-medium text-zinc-200">
           About
         </p>
         <h1 className="page-hero-title mx-auto mt-6 max-w-2xl text-3xl sm:text-4xl md:text-[2.65rem] md:leading-[1.15]">
@@ -75,13 +75,13 @@ export default function AboutPage() {
 
       <section className="mx-auto max-w-3xl space-y-8">
         <div className="text-center">
-          <h2 className="font-display text-2xl text-zinc-900 dark:text-zinc-50">The founders</h2>
+          <h2 className="font-display text-2xl text-zinc-50">The founders</h2>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2">
           {team.map((person) => (
             <li
               key={person.name}
-              className="rounded-2xl border border-zinc-200 bg-ink-900/5 p-6 dark:border-zinc-800 dark:bg-ink-900/40"
+              className="rounded-2xl border border-zinc-800/80 bg-ink-900/40 p-6"
             >
               <div
                 className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 font-display text-lg text-accent"
@@ -96,7 +96,7 @@ export default function AboutPage() {
               <p className="mt-4 text-xs font-medium uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                 {person.role}
               </p>
-              <p className="mt-1 font-display text-xl text-zinc-900 dark:text-zinc-50">{person.name}</p>
+              <p className="mt-1 font-display text-xl text-zinc-50">{person.name}</p>
               <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{person.bio}</p>
               {person.href && person.hrefLabel ? (
                 <a
@@ -114,14 +114,12 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto max-w-3xl space-y-10">
-        <h2 className="text-center font-display text-2xl text-zinc-900 dark:text-zinc-50">
-          What we believe
-        </h2>
+        <h2 className="text-center font-display text-2xl text-zinc-50">What we believe</h2>
         <ol className="space-y-6">
           {beliefs.map((item) => (
             <li
               key={item.n}
-              className="grid gap-4 border-t border-zinc-200 pt-6 sm:grid-cols-[4rem_1fr] dark:border-zinc-800"
+              className="grid gap-4 border-t border-zinc-800 pt-6 sm:grid-cols-[4rem_1fr]"
             >
               <span
                 className="font-display text-sm tabular-nums text-zinc-400 dark:text-zinc-500"
@@ -130,7 +128,7 @@ export default function AboutPage() {
                 {item.n}
               </span>
               <div className="space-y-2">
-                <h3 className="font-display text-lg text-zinc-900 dark:text-zinc-50">{item.title}</h3>
+                <h3 className="font-display text-lg text-zinc-50">{item.title}</h3>
                 <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{item.body}</p>
               </div>
             </li>
@@ -138,10 +136,8 @@ export default function AboutPage() {
         </ol>
       </section>
 
-      <section className="mx-auto max-w-3xl rounded-3xl border border-zinc-200 bg-zinc-100/80 px-6 py-10 text-center sm:px-10 dark:border-zinc-800 dark:bg-zinc-900/50">
-        <h2 className="font-display text-2xl text-zinc-900 dark:text-zinc-50">
-          Read the feed today.
-        </h2>
+      <section className="mx-auto max-w-3xl rounded-3xl border border-zinc-800/80 bg-ink-900/50 px-6 py-10 text-center sm:px-10">
+        <h2 className="font-display text-2xl text-zinc-50">Read the feed today.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
           Open clustered stories free. Pro adds follow, deeper reveals, and your bias dashboard — see{" "}
           <Link href="/how-it-works" className="text-accent hover:underline">
@@ -150,14 +146,14 @@ export default function AboutPage() {
           .
         </p>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-950">
+          <div className="rounded-xl border border-zinc-800 bg-ink-900/40 p-4">
             <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">Free</p>
-            <p className="mt-1 font-display text-xl text-zinc-900 dark:text-zinc-50">৳0</p>
+            <p className="mt-1 font-display text-xl text-zinc-50">৳0</p>
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">Clusters, blindspot, verify</p>
           </div>
-          <div className="flex flex-col rounded-xl border border-accent/40 bg-white p-4 dark:bg-zinc-950">
+          <div className="flex flex-col rounded-xl border border-accent/40 bg-ink-900/40 p-4">
             <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">Pro</p>
-            <p className="mt-1 font-display text-xl text-zinc-900 dark:text-zinc-50">
+            <p className="mt-1 font-display text-xl text-zinc-50">
               {formatPlanPrice(monthlyPlan.amountBdt)}
               <span className="text-sm font-normal text-zinc-500">
                 {formatPlanPriceSuffix(monthlyPlan.interval)}
@@ -171,9 +167,9 @@ export default function AboutPage() {
               Buy Pro
             </Link>
           </div>
-          <div className="flex flex-col rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-950">
+          <div className="flex flex-col rounded-xl border border-zinc-800 bg-ink-900/40 p-4">
             <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">Day pass</p>
-            <p className="mt-1 font-display text-xl text-zinc-900 dark:text-zinc-50">
+            <p className="mt-1 font-display text-xl text-zinc-50">
               {formatPlanPrice(dayPassPlan.amountBdt)}
               <span className="text-sm font-normal text-zinc-500">
                 {formatPlanPriceSuffix(dayPassPlan.interval)}
@@ -182,7 +178,7 @@ export default function AboutPage() {
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">Full Pro for 24 hours</p>
             <Link
               href="/pro/checkout?plan=day"
-              className="mt-4 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-center text-sm font-medium text-zinc-900 transition-colors hover:border-accent/40 dark:border-zinc-700 dark:text-zinc-50"
+              className="mt-4 w-full rounded-lg border border-zinc-800 px-3 py-2.5 text-center text-sm font-medium text-zinc-50 transition-colors hover:border-accent/40"
             >
               Buy day pass
             </Link>

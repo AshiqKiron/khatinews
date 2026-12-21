@@ -6,7 +6,7 @@ import time
 from collections import defaultdict
 from datetime import timezone
 
-from sqlalchemy import Integer, bindparam, column, func, select, text
+from sqlalchemy import Integer, bindparam, column, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, defer, joinedload, load_only, raiseload
@@ -275,6 +275,70 @@ async def attach_public_articles(
         articles = grouped.get(cluster.id, [])
         articles.sort(key=article_newest_first_key)
         set_committed_value(cluster, "articles", articles)
+
+
+def _escape_ilike(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def cluster_search_where(query: str, *, ilike_pattern: str) -> object:
+    """Match cluster titles, article headlines/excerpts, and headline-ledger FTS."""
+    article_headline_match = exists(
+        select(1)
+        .select_from(Article)
+        .where(
+            Article.cluster_id == Cluster.id,
+            or_(
+                Article.title.ilike(ilike_pattern, escape="\\"),
+                Article.excerpt.ilike(ilike_pattern, escape="\\"),
+            ),
+        )
+    )
+    fts_clause = text(
+        "article_titles.search_vector @@ plainto_tsquery('simple', :search_q)"
+    ).bindparams(bindparam("search_q", value=query))
+    ledger_match = exists(
+        select(1)
+        .select_from(ArticleTitle)
+        .join(Article, Article.id == ArticleTitle.article_id)
+        .where(
+            Article.cluster_id == Cluster.id,
+            fts_clause,
+        )
+    )
+    return or_(
+        Cluster.title.ilike(ilike_pattern, escape="\\"),
+        article_headline_match,
+        ledger_match,
+    )
+
+
+async def search_public_clusters(
+    session: AsyncSession,
+    *,
+    query: str,
+    limit: int,
+    offset: int,
+) -> tuple[list[Cluster], int]:
+    pattern = f"%{_escape_ilike(query)}%"
+    where = cluster_search_where(query, ilike_pattern=pattern)
+    total = int(await session.scalar(select(func.count()).select_from(Cluster).where(where)) or 0)
+    clusters = list(
+        await session.scalars(
+            select(Cluster)
+            .options(raiseload(Cluster.articles))
+            .where(where)
+            .order_by(
+                Cluster.last_article_at.desc().nulls_last(),
+                Cluster.created_at.desc(),
+                Cluster.id.desc(),
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+    await attach_public_articles(session, clusters, cap=PUBLIC_LIST_ARTICLE_CAP)
+    return clusters, total
 
 
 async def list_public_clusters(

@@ -19,6 +19,7 @@ from app.services.ingest_schedule import (
     get_ingest_interval_minutes,
     get_ingest_last_scheduled_at,
     ingest_scheduler_active,
+    ingest_scheduler_driver,
 )
 
 
@@ -94,6 +95,7 @@ async def get_admin_overview(session: AsyncSession) -> AdminOverviewResponse:
             interval_minutes=interval_minutes,
             allowed_intervals_minutes=list(ALLOWED_INGEST_INTERVAL_MINUTES),
             scheduler_enabled=ingest_scheduler_active(),
+            scheduler_driver=ingest_scheduler_driver(),
             last_scheduled_at=last_scheduled_at,
         ),
         recent_ingest_runs=recent_runs,

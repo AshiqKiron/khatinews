@@ -1,10 +1,15 @@
 import { getSourceById, type Story, type StoryArticle } from "@/lib/demo-data";
-import type { Perspective } from "@/lib/perspectives";
+import type { Factuality, Perspective } from "@/lib/perspectives";
 import { PERSPECTIVE_META } from "@/lib/perspectives";
 import {
   resolveArticlePerspective,
   type SourcePerspectiveLookup,
 } from "@/lib/source-perspective";
+import {
+  classifyOwnerType,
+  pickDominantOwnerType,
+  type OwnerType,
+} from "@/lib/owner-type";
 import {
   lookupMediaOwnership,
   mediaOwnershipFromLinks,
@@ -131,6 +136,105 @@ function storyLastUpdatedIso(story: Story): string {
   }
 
   return new Date(latestMs).toISOString();
+}
+
+export type CoverageLeanBucket = "left" | "center" | "right";
+
+export type CoverageLeanBuckets = Record<CoverageLeanBucket, number>;
+
+function perspectiveToLeanBucket(perspective: Perspective): CoverageLeanBucket {
+  if (perspective === "opposition") return "left";
+  if (perspective === "establishment") return "right";
+  return "center";
+}
+
+export type CoverageLocaleCounts = {
+  /** Domestic Bangladesh outlets in this cluster. */
+  local: number;
+  /** Foreign or international broadcasters (BBC Bangla, DW, etc.). */
+  international: number;
+};
+
+/** Counts articles by domestic vs international outlet (see `INTERNATIONAL_SOURCE_NAMES`). */
+export function coverageLocaleCounts(
+  story: Story,
+  options?: EnrichArticlesOptions,
+): CoverageLocaleCounts {
+  const counts: CoverageLocaleCounts = { local: 0, international: 0 };
+  for (const article of enrichArticles(story, options)) {
+    if (article.perspective === "international") counts.international += 1;
+    else counts.local += 1;
+  }
+  return counts;
+}
+
+/** Article counts on a left / center / right lean axis (opposition / neutral+intl / establishment). */
+export function coverageLeanBuckets(
+  story: Story,
+  options?: EnrichArticlesOptions,
+): CoverageLeanBuckets {
+  const buckets: CoverageLeanBuckets = { left: 0, center: 0, right: 0 };
+  for (const article of enrichArticles(story, options)) {
+    buckets[perspectiveToLeanBucket(article.perspective)] += 1;
+  }
+  return buckets;
+}
+
+export function dominantLeanBucket(buckets: CoverageLeanBuckets): {
+  bucket: CoverageLeanBucket;
+  percent: number;
+  total: number;
+} {
+  const total = buckets.left + buckets.center + buckets.right;
+  let bucket: CoverageLeanBucket = "center";
+  let best = 0;
+  for (const key of ["left", "center", "right"] as const) {
+    if (buckets[key] > best) {
+      best = buckets[key];
+      bucket = key;
+    }
+  }
+  const percent = total > 0 ? Math.round((best / total) * 100) : 0;
+  return { bucket, percent, total };
+}
+
+const FACTUALITY_RANK: Record<Factuality, number> = { high: 3, mixed: 2, low: 1 };
+
+/** Most common outlet factuality grade in this cluster. */
+export function clusterDominantFactuality(story: Story): Factuality | null {
+  if (story.articles.length === 0) return null;
+  const counts: Record<Factuality, number> = { high: 0, mixed: 0, low: 0 };
+  for (const article of enrichArticles(story)) {
+    const grade = article.factuality as Factuality;
+    if (grade in counts) counts[grade] += 1;
+  }
+  let best: Factuality = "mixed";
+  let bestCount = 0;
+  for (const grade of Object.keys(counts) as Factuality[]) {
+    const n = counts[grade];
+    if (n > bestCount || (n === bestCount && FACTUALITY_RANK[grade] > FACTUALITY_RANK[best])) {
+      bestCount = n;
+      best = grade;
+    }
+  }
+  return bestCount > 0 ? best : null;
+}
+
+/** Display label for outlet factuality on coverage surfaces (mixed → Medium). */
+export function factualityDisplayLabel(grade: Factuality): "Low" | "Medium" | "High" {
+  if (grade === "high") return "High";
+  if (grade === "low") return "Low";
+  return "Medium";
+}
+
+/** Dominant owner-type bucket across outlets in this cluster. */
+export function clusterTopOwnerType(story: Story): OwnerType | null {
+  const counts: Partial<Record<OwnerType, number>> = {};
+  for (const article of enrichArticles(story)) {
+    const type = classifyOwnerType(article.mediaOwnership, article.sourceName);
+    counts[type] = (counts[type] ?? 0) + 1;
+  }
+  return pickDominantOwnerType(counts);
 }
 
 export function coverageStats(story: Story, options?: EnrichArticlesOptions): CoverageStats | null {

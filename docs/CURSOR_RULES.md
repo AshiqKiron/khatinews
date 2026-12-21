@@ -2,6 +2,40 @@
 
 Cursor loads project context from the repo root **`.cursorrules`** file and from **`.cursor/rules/*.mdc`**. Keep these in sync when you add APIs, env vars, admin flows, or product-facing behavior so agents do not rely on stale patterns.
 
+## Why Agent prompts can feel slow
+
+Cursor prepends **project rules** to the model on **every** turn in Agent (and most Chat modes that use rules). That happens **before** the model reads your message, searches the repo, or runs tools. Larger fixed context means more tokens to process on each step, which often shows up as a longer wait before the first token or before the first tool call — not necessarily because the agent is “stuck,” but because the session carries a heavy standing instruction block.
+
+### What this repo sends every turn (approximate)
+
+| Source | Typical size | When loaded |
+|--------|----------------|-------------|
+| [`.cursorrules`](../.cursorrules) | ~15 KB | Always |
+| [`khatinews.mdc`](../.cursor/rules/khatinews.mdc) (`alwaysApply: true`) | ~30 KB | Always |
+| Scoped `.mdc` (e.g. `frontend.mdc`, `backend.mdc`) | ~17–36 KB each | When you edit or focus files matching that rule’s `globs` |
+| User rules, skills catalog, tool schemas | Varies | Cursor platform (not in this repo) |
+
+Rough total for **always-on** khatinews rules alone is on the order of **~45 KB (~11k+ tokens)** per request, **before** chat history, open files, `@` mentions, and tool results. That is intentional for accuracy on a large monorepo, but it is the main lever you control in-git when latency or cost bothers you.
+
+**This file (`CURSOR_RULES.md`) is not auto-injected.** It is a maintainer map (~15 KB of tables). Agents only see it if they open it or you `@`-mention it. Prefer keeping long inventories in scoped `frontend.mdc` / `backend.mdc` rather than growing always-on files.
+
+### Other common slowdowns (not rule files)
+
+- **Long threads** — earlier turns, diffs, and tool output stay in context; starting a fresh chat often feels faster for small tasks.
+- **Heavy tool use** — many parallel greps, full test runs, or browser MCP steps add wall time after the model starts.
+- **Thinking / high-reasoning models** — more internal reasoning before visible output.
+- **Network and provider load** — unrelated to repo rules.
+
+### Keeping rules accurate without bloating always-on context
+
+1. **Do not duplicate** the same API lists or component inventories in both `.cursorrules` and `khatinews.mdc`. Root file: architecture bullets + vocabulary one-liners. Deep lists: scoped `.mdc` only.
+2. **Prefer scoped rules** — new detail for one tree belongs in `frontend.mdc` / `backend.mdc` / `supabase.mdc` with `alwaysApply: false`, not in `khatinews.mdc`, unless every task needs it (e.g. Pro matrix, ingest overview).
+3. **Extend the product-area table below** instead of pasting another full paragraph into `.cursorrules` when you ship a feature — one row points agents to the right `.mdc` file.
+4. **Measure after big edits** — from repo root: `wc -c .cursorrules .cursor/rules/*.mdc` (always-on total ≈ `.cursorrules` + `khatinews.mdc`).
+5. **Out-of-scope blocks** stay short; they prevent wasted tool use from unrelated transcripts (RedirHub, Prospero, video-generator tangents) and are worth the small token cost.
+
+If prompts suddenly feel slower after a rules change, check whether you added **`alwaysApply: true`** content or duplicated a large section into `.cursorrules`.
+
 ## File map
 
 | File | When it applies |
@@ -29,6 +63,7 @@ The always-on file is **`khatinews.mdc`**. Earlier names were **`shorup-news.mdc
 
 ### Authoring new rules
 
+- See **[Why Agent prompts can feel slow](#why-agent-prompts-can-feel-slow)** before expanding always-on files.
 - Keep **`.cursorrules`** to architecture bullets and vocabulary agents need on every task; put file paths, route lists, and component inventories in **`.mdc`** files.
 - Add a new scoped rule only when a tree needs conventions that would bloat an existing file (e.g. a new top-level package). Register it in the **File map** table above.
 - After renaming or splitting rules, grep the repo for old filenames (`jachai-news`, stale component names) so docs and `.cursorrules` stay aligned.
@@ -53,7 +88,8 @@ The same Cursor project folder is often reused for RedirHub, Prospero, voice/vid
 | Area | Update these |
 |------|----------------|
 | Home landing (`app/page.tsx`) | `frontend.mdc` — **`force-static`** **`page.tsx`** → **`HomeStoryGridClient`** only; **`layout.tsx`** **`main#main-content`** skip target. Demo slice + **`/api/feed/top`** + load-more; **`HomeTopicFilter`** on phones; sm+ topics in **`HomeEditorialTopicNav`** (`/?topic=`). When topic **all** and ≥2 stories, **`HomeFeaturedBlock`** (**`home-hero`**: square lead **`ArticleImage`** via **`resolveStoryLeadImageUrl`**, Bangla title, EN hero date, summary paragraphs, **`SpectrumBar`** `labeled`); grid cards **`StoryFeedCard`** `variant="home"` (**`home-editorial-grid`**, 16:10 image, compact **`WalkbackPin`**, vault line). **`HomeArchiveLink`** → `/browse`; Pro demo callouts + pinned preview slugs |
-| Site chrome (`SiteHeader`, `SiteFooter`, theme) | `frontend.mdc` — sticky masthead: **`just-in-bar`** + **`HeaderJustInTicker`**; hamburger **`MENU_LINKS`** + **`AuthNav`**; **`masthead-logo`** (খাঁটি NEWS); **`HeaderBanglaDate`** + search → **`/browse`**; **`HomeEditorialTopicNav`**. **`SiteFooter`** + **`ThemeToggle`**; **`MobileNav`** bottom bar (`lg:hidden`); editorial CSS (**`.home-editorial-card`**, **`.just-in-ticker-*`**, **`.home-editorial-grid`**) |
+| Site chrome (`SiteHeader`, `SiteFooter`, theme) | `frontend.mdc` — sticky masthead grid: **`HeaderBanglaDate`**, centered **`masthead-logo`**, **`AuthNav`** (Sign up + chevron menu) + **`HeaderSearchLink`** → **`/search`** + **`ThemeToggle`**; **`HomeEditorialTopicNav`**. **`SiteFooter`**; **`MobileNav`** bottom bar (`lg:hidden`); **`home-editorial-grid`** and related editorial CSS in **`globals.css`** (legacy **`.just-in-ticker-*`** styles may remain unused) |
+| Site story search (`/search`) | `frontend.mdc`, `backend.mdc` — **`site-search-query.ts`** (**`normalizeSiteSearchQuery`**, min 2 chars); **`searchStories`** + **`fetchClusterSearch`**; **`/search`** SSR + **`SiteSearchForm`** / **`SearchResultsSection`**; **`GET /api/search`**; FastAPI **`GET /clusters/search?q=`** with **`sanitize_site_search_query`** and **`public_reads.search_public_clusters`** (**`article_titles.search_vector`** FTS + cluster title ILIKE); demo substring fallback when API is down |
 | Home feed spectrum bars | `frontend.mdc` — **`SpectrumBar`** (`labeled` on featured + home cards; `strip` optional); **`story-coverage-segments.ts`** **`editorialSpectrumSegmentsForStory`**; Bangla percents **`bn-numerals.ts`**; EN dates **`story-card-date.ts`**. Optional **`StorySourceAvatarStack`** component exists; home UI uses lead images instead |
 | About & how it works | `frontend.mdc` — static **`/about`**, **`/how-it-works`**; linked from header **`MENU_LINKS`** and **`SiteFooter`** |
 | Home / story hydration (ETag, client cache) | `khatinews.mdc` data flows, `frontend.mdc` — **`client-story-cache.ts`** (v5 key `shorup:top-stories:v5`, migrates v2), **`client-story-hydrate.ts`**, **`mergeStoryLists`**, ETag routes **`/api/feed/top`** + **`/api/story/[slug]`** |
@@ -105,7 +141,7 @@ The same Cursor project folder is often reused for RedirHub, Prospero, voice/vid
 | Story detail tabs (Coverage / Compare / Perspectives) | `frontend.mdc` (`StoryTabs`, **`StoryArticleFeed`**, **`HeadlinesByPerspective`**) |
 | Partiality (missing perspective buckets) | `khatinews.mdc` vocabulary, `frontend.mdc` (`partiality.ts`, **`PartialityBanner`**, **`StoryPartialityTeaser`**) — distinct from **blindspot** |
 | Story detail meta bar (published / topic / share) | `frontend.mdc` — **`StoryDetailMetaBar`** after **`FirstHeadlineCards`** in **`StoryDetailPanel`** (published + updated via **`storyPublishedIso`** / **`coverageStats`**, topic chip → **`/?topic=`**, compact follow + **`StoryShareBar`** **`variant="detail"`**) |
-| Story detail sidebar + coverage | `frontend.mdc` — **`StoryDetailSidebar`** (sticky on lg+: **`StoryCoverageSidebarBars`** via **`story-coverage-segments.ts`** segment math — distinct from home **`SpectrumBar`** / **`editorialSpectrumSegmentsForStory`**, **`StoryRelatedStories`**); duplicate sidebar block in main column on small screens; **`StoryCoverageBlock`** (`#coverage-details`: **`CoverageBar`** + **`StoryCoverageDetails`** **`density="compact"`**) still opens **`StoryTabs`** |
+| Story detail sidebar + coverage | `frontend.mdc` — **`StoryDetailSidebar`** (sticky on lg+: **`StoryCoverageDetails`** **`density="sidebar"`** — lean buckets, owner type via **`owner-type.ts`** / **`clusterTopOwnerType`**, locale and factuality stats — plus **`StoryRelatedStories`**); duplicate sidebar on small screens; **`StoryCoverageBlock`** (`#coverage-details`: **`CoverageBar`** + **`StoryCoverageDetails`** **`density="compact"`**) opens **`StoryTabs`**; home cards still use **`SpectrumBar`** / **`editorialSpectrumSegmentsForStory`** |
 | RSS excerpt digests (no ingest AI summary) | `khatinews.mdc` RSS section, `backend.mdc` (**`maybe_refresh_cluster_summary`** no-op), `frontend.mdc` (**`source-digest.ts`**, **`SourceDigestPanel`**) |
 | Story share, embed, report + Open Graph | `frontend.mdc` — **`story-share.ts`** + **`story-share-card.ts`** (`pickSharpestRevealKind`; every card leads with the walk-back sentence when one exists, otherwise the free count, and a Pro card adds names or quotes); **`story-share-card-image.ts`** draws the 1080 PNG with **`@napi-rs/canvas`** and Noto Sans Bengali in **`frontend/assets/fonts/`**; **`story-share-send.ts`** **`sendStoryShare`** sends the headline, the card text, and **`GET /api/story/[slug]/share-card`** when the browser can share a file (the labeled **`শেয়ার`** button and each **`StoryShareBar`** network), otherwise that network’s link; copy-link stays a URL; public **`opengraph-image.tsx`** is the free card; root **`layout.tsx`** **`metadataBase`**; `frontend/.env.example` (`NEXT_PUBLIC_REPORT_ISSUES_*`, **`NEXT_PUBLIC_SITE_URL`**) |
 | Story slug resolution (SSR + API + OG) | `frontend.mdc` — **`resolveStoryBySlug`** (`unstable_cache` for RSC/metadata) vs **`resolveStoryBySlugDirect`** (route handlers, OG image — no cache request context) |
@@ -140,8 +176,8 @@ When you ship a feature, touch the layers that describe it:
 - **Default:** one Supabase Postgres for news + auth/Pro (`docs/DATABASE.md`); API uses **`DATABASE_POOLER_URL`** when set (`backend/app/core/database_url.py`). Optional local Docker Postgres (`npm run stack:up`); hosted-only workers (`npm run stack:up:supabase`). Bootstrap env: **`npm run setup:supabase`**.
 - **Reads** on the frontend may fall back to `demo-data.ts` with `ApiDegradedBanner`; **writes** (verify submit, admin, ingest) must surface real API errors.
 - **Admin**: production host `admin.khatinews.com`; overview, users, billing subscribers, promo codes, sources, and ingest-schedule proxies accept Supabase admin via **`requireAdminRouteAuthorized`**; **`POST /api/admin/ingest`** and **`GET /api/admin/ingest/jobs/*`** still need legacy **`shorup_admin`** (`frontend.mdc`).
-- **Home**: **`HomeFeaturedBlock`** hero (image + spectrum) + **`home-editorial-grid`** cards with thumbnails when topic **all**; mobile **`HomeTopicFilter`**, sm+ **`HomeEditorialTopicNav`**. Lead art: RSS **`image_url`** then frozen **`social_preview`** per article (**`resolveStoryLeadImageUrl`**). **`SiteHeader`** / **`SiteFooter`** / **`MobileNav`** as in the site-chrome row.
-- **Story detail** (`StoryDetailPanel`): optional lead image; two-column layout — main column + sticky **`StoryDetailSidebar`** (**`StoryCoverageSidebarBars`**, **`StoryRelatedStories`**) on lg+; **`TakenDownVault`** and **`WalkbackPin`** above the Bangla **`h1`** (**`WalkbackShareTeaser`** for every reader); **`AntiClickbaitSummaryPanel`** under the title when bullets exist; **`FirstHeadlineCards`**; **`StoryDetailMetaBar`**; then at most one of **`SharedOwnershipReveal`** / **`UnnamedSourceReveal`** (**`pickSharpestRevealKind`** — ownership wins a tie); optional **`PartialityBanner`** / **`BlindspotBanner`**; **`StoryTabs`** (with **`StoryCoverageBlock`** at top of coverage tab). Public OG is the free 1080 card (the walk-back sentence when one exists, otherwise the count, or the khatinews mark). **`sendStoryShare`** (`story-share-send.ts`) sends the headline, the card text, and **`GET /api/story/[slug]/share-card`** when the browser can share a file (the walk-back line is on every card; a Pro session adds names or quoted lines when there is no walk-back) and otherwise opens that network’s link. The labeled **`শেয়ার`** button uses the same path. Copy-link stays a URL. Set **`NEXT_PUBLIC_SITE_URL`** in production so **`metadataBase`**, canonical URLs, and crawler images resolve correctly.
+- **Home**: **`HomeFeaturedBlock`** hero (image + spectrum) + **`home-editorial-grid`** cards with thumbnails when topic **all**; mobile **`HomeTopicFilter`**, sm+ **`HomeEditorialTopicNav`**. Lead art: RSS **`image_url`** then frozen **`social_preview`** per article (**`resolveStoryLeadImageUrl`**). **`SiteHeader`** / **`SiteFooter`** / **`MobileNav`** as in the site-chrome row; headline search on **`/search`** (see site search row).
+- **Story detail** (`StoryDetailPanel`): optional lead image; two-column layout — main column + sticky **`StoryDetailSidebar`** (**`StoryCoverageDetails`** sidebar density, **`StoryRelatedStories`**) on lg+; **`TakenDownVault`** and **`WalkbackPin`** above the Bangla **`h1`** (**`WalkbackShareTeaser`** for every reader); **`AntiClickbaitSummaryPanel`** under the title when bullets exist; **`FirstHeadlineCards`**; **`StoryDetailMetaBar`**; then at most one of **`SharedOwnershipReveal`** / **`UnnamedSourceReveal`** (**`pickSharpestRevealKind`** — ownership wins a tie); optional **`PartialityBanner`** / **`BlindspotBanner`**; **`StoryTabs`** (with **`StoryCoverageBlock`** at top of coverage tab). Public OG is the free 1080 card (the walk-back sentence when one exists, otherwise the count, or the khatinews mark). **`sendStoryShare`** (`story-share-send.ts`) sends the headline, the card text, and **`GET /api/story/[slug]/share-card`** when the browser can share a file (the walk-back line is on every card; a Pro session adds names or quoted lines when there is no walk-back) and otherwise opens that network’s link. The labeled **`শেয়ার`** button uses the same path. Copy-link stays a URL. Set **`NEXT_PUBLIC_SITE_URL`** in production so **`metadataBase`**, canonical URLs, and crawler images resolve correctly.
 - **Layout width**: **`.site-shell`** widens from a phone through 8K. **`.card-grid`**, **`.compare-grid`**, **`.dashboard-measure`**, and **`.plans-frame`** keep reading columns from stretching. **`MobileNav`** stays on phones and tablets (`lg:hidden`).
 - **Request safety**: a remote database host requires **`ADMIN_API_KEY`** and **`INGEST_API_KEY`**. Next must not proxy those routes from the browser (**`middleware.ts`** + **`/api/v1/admin`** / **`/api/v1/ingest`** catch-alls → **404**); admin mutations use **`api-route-guard`**. FastAPI uses explicit CORS origins, optional trusted hosts, docs guard, and body size limits (`backend.mdc`). Outbound fetches use **`outbound_http`**; article and owner links use **`OutboundLink`**; RSS images use raster **`safeRasterImageUrl`**. Public cluster reads use **`public_reads`**. News and ops tables stay off PostgREST (`014_lock_client_roles.sql`, **`20251208120000_lock_news_tables_postgrest.sql`**).
 - **Dark UI**: prefer CSS variables in **`globals.css`** (`.dark` **`--color-ink-*`**, sky accent) over one-off monochrome zinc — existing `text-zinc-*` utilities get dark overrides there.
@@ -170,7 +206,8 @@ When you ship a feature, touch the layers that describe it:
 - [ ] New **`frontend/src/lib/*`** helpers referenced in `frontend.mdc` domain list when agents should reuse them
 - [ ] Supabase schema changes update `supabase/migrations/`, regenerate **`database.types.ts`**, and extend **`supabase.mdc`** + this doc’s activity row when tables touch follows/reads/clicks
 - [ ] Backend **`009+`** or pooler env changes reflected in **`backend.mdc`**, **`khatinews.mdc`**, and the hosted-Supabase row here; run **`npm run setup:supabase`** only documents templates — never commit real passwords
-- [ ] Home or nav UX changes reflected in `frontend.mdc` and this doc’s product-area table (incl. **`HeaderJustInTicker`**, **`HomeEditorialTopicNav`**, **`SpectrumBar`**, **`article-image-url`** placeholder path) when behavior moves between routes
+- [ ] Home or nav UX changes reflected in `frontend.mdc` and this doc’s product-area table (incl. **`HeaderSearchLink`**, **`HomeEditorialTopicNav`**, **`SpectrumBar`**, **`article-image-url`** placeholder path) when behavior moves between routes
+- [ ] Story search changes stay aligned across **`GET /clusters/search`**, **`/api/search`**, **`site-search-query.ts`**, and **`sanitize_site_search_query`** in `backend.mdc` / `test_public_reads.py`
 - [ ] Story share/OG or detail chrome changes reflected in `frontend.mdc`, `story-share.ts` row here, this doc’s **Story detail** convention bullet, and `.env.example` when new public env vars are added
 - [ ] Production-impacting changes update **`docs/DEPLOYMENT.md`** (order, migrations, PWA notes) and the **Production release & PWA chunks** row here when behavior moves
 - [ ] Vercel production sets **`CRON_SECRET`**, **`INGEST_API_KEY`**, and **`API_URL`** when **`frontend/vercel.json`** cron or ingest proxies change; confirm admin **Recent fetches** after deploy
@@ -185,3 +222,4 @@ When you ship a feature, touch the layers that describe it:
 - [ ] Root `.cursorrules` still points at `.cursor/rules/` and does not contradict the `.mdc` files
 - [ ] **Out of scope** blocks in `.cursorrules` and `khatinews.mdc` stay aligned (RedirHub; Prospero; free AI video / voice-chat tangents)
 - [ ] No secrets, DSNs, or production keys in any rule file
+- [ ] Large new docs live in scoped `.mdc` or a row in **Product areas** here — not duplicated into `.cursorrules` + `khatinews.mdc` (see **Why Agent prompts can feel slow**)

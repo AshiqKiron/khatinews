@@ -86,8 +86,15 @@ body {
 
 /* Home editorial mockup */
 .just-in-bar {
-  background-color: rgb(var(--color-accent));
-  color: white;
+  background-color: #fff;
+  color: rgb(24 24 27);
+  border-bottom: 1px solid rgb(var(--color-ink-700) / 0.4);
+}
+
+.dark .just-in-bar {
+  background-color: rgb(var(--color-ink-950));
+  color: rgb(212 212 216);
+  border-bottom-color: rgb(var(--color-ink-700) / 0.55);
 }
 
 .just-in-ticker-track {
@@ -162,6 +169,10 @@ body {
   width: 100%;
   overflow: hidden;
   background-color: rgb(228 228 231 / 0.35);
+}
+
+.dark .spectrum-bar {
+  background-color: rgb(255 255 255 / 0.08);
 }
 
 .spectrum-bar--labeled {
@@ -623,6 +634,11 @@ html:not(.dark) .text-accent-muted {
 }
 
 html:not(.dark) .text-amber-300 {
+  @apply text-amber-900;
+}
+
+html:not(.dark) .text-amber-200,
+html:not(.dark) .text-amber-200\/90 {
   @apply text-amber-900;
 }
 

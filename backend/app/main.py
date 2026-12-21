@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import logging
 
@@ -14,6 +15,7 @@ from app.core.database import Base, SessionLocal, engine
 from app.core.rate_limit import close_rate_limit_redis
 from app.core.sentry_init import init_sentry
 from app.services.db_extensions import apply_sql_migrations
+from app.services.ingest_schedule import api_inline_ingest_scheduler_active, ingest_schedule_background_loop
 from app.services.rss_ingestion import ensure_sources_seeded
 from app.middleware.docs_guard import DocsGuardMiddleware
 from app.middleware.rate_limit_middleware import RateLimitMiddleware
@@ -52,8 +54,17 @@ async def lifespan(_: FastAPI):
     async with SessionLocal() as session:
         await ensure_sources_seeded(session)
         await session.commit()
-    yield
-    await close_rate_limit_redis()
+    schedule_stop = asyncio.Event()
+    schedule_task: asyncio.Task[None] | None = None
+    if api_inline_ingest_scheduler_active():
+        schedule_task = asyncio.create_task(ingest_schedule_background_loop(schedule_stop))
+    try:
+        yield
+    finally:
+        schedule_stop.set()
+        if schedule_task is not None:
+            await schedule_task
+        await close_rate_limit_redis()
 
 
 _docs_url = "/docs" if settings.expose_openapi else None

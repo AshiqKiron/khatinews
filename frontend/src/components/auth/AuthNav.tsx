@@ -11,16 +11,13 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const signInMenuLink = { href: "/sign-in", label: "Sign in" };
 
-const guestProMenuLinks = [
-  { href: "/about", label: "About us" },
+const guestMenuLinks = [
   { href: "/how-it-works", label: "How it works" },
+  { href: "/about", label: "About" },
+  signInMenuLink,
 ] as const;
 
-const registeredMenuLinks = [
-  { href: "/profile", label: "Profile" },
-  { href: "/blindspot", label: "Blindspot" },
-  { href: "/browse", label: "Browse" },
-] as const;
+const registeredMenuLinks = [{ href: "/profile", label: "Profile" }] as const;
 
 function ChevronDownIcon({ className, open }: { className?: string; open?: boolean }) {
   return (
@@ -196,8 +193,8 @@ export function AuthNav() {
         </button>
       </div>
       {menuOpen ? (
-        <div role="menu" className={`${authMenuPanelClass} inset-x-0 min-w-0`}>
-          {guestProMenuLinks.map((item) => (
+        <div role="menu" className={authMenuPanelClass}>
+          {guestMenuLinks.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -208,15 +205,6 @@ export function AuthNav() {
               {item.label}
             </Link>
           ))}
-          <div className="border-t border-zinc-200 dark:border-neutral-700" role="none" />
-          <Link
-            href={signInMenuLink.href}
-            role="menuitem"
-            className={authMenuItemClass}
-            onClick={() => setMenuOpen(false)}
-          >
-            {signInMenuLink.label}
-          </Link>
         </div>
       ) : null}
     </div>

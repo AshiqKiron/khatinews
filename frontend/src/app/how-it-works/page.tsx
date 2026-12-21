@@ -44,7 +44,7 @@ export default function HowItWorksPage() {
         <p className="font-bengali text-lg leading-relaxed text-zinc-600 dark:text-zinc-300">
           একই খবরের বিভিন্ন শিরোনাম এক জায়গায় — তারপর দেখুন কোন দিক কেঁচে আর কোথায় কেউ চুপ।
         </p>
-        <p className="leading-relaxed text-zinc-400">
+        <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">
           khatinews.com is an installable PWA. Open a story to compare headlines in the Coverage and
           Compare tabs, read perspective breakdowns, and share a card that highlights the buried
           walk-back line when we find one.
@@ -55,7 +55,7 @@ export default function HowItWorksPage() {
         {steps.map((step) => (
           <li
             key={step.n}
-            className="flex gap-4 rounded-xl border border-zinc-200 bg-ink-900/5 p-5 dark:border-zinc-800 dark:bg-ink-900/40"
+            className="flex gap-4 rounded-xl border border-zinc-800/80 bg-ink-900/40 p-5"
           >
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 font-display text-sm text-accent"
@@ -64,7 +64,7 @@ export default function HowItWorksPage() {
               {step.n}
             </span>
             <div className="min-w-0 space-y-1">
-              <h2 className="font-display text-lg text-zinc-900 dark:text-zinc-50">{step.title}</h2>
+              <h2 className="font-display text-lg text-zinc-50">{step.title}</h2>
               <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{step.body}</p>
             </div>
           </li>
@@ -72,15 +72,15 @@ export default function HowItWorksPage() {
       </ol>
 
       <section className="max-w-3xl space-y-4">
-        <h2 className="font-display text-xl text-zinc-900 dark:text-zinc-50">Explore the tools</h2>
+        <h2 className="font-display text-xl text-zinc-50">Explore the tools</h2>
         <ul className="card-grid">
           {featureLinks.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="block h-full rounded-xl border border-zinc-200 bg-ink-900/5 p-5 transition-colors hover:border-accent/40 dark:border-zinc-800 dark:bg-ink-900/40"
+                className="block h-full rounded-xl border border-zinc-800/80 bg-ink-900/40 p-5 transition-colors hover:border-accent/40"
               >
-                <span className="font-medium text-zinc-900 dark:text-zinc-50">{item.label}</span>
+                <span className="font-medium text-zinc-50">{item.label}</span>
                 <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{item.hint}</p>
               </Link>
             </li>
@@ -88,7 +88,7 @@ export default function HowItWorksPage() {
         </ul>
       </section>
 
-      <section className="max-w-2xl space-y-3 border-t border-zinc-200 pt-8 dark:border-zinc-800">
+      <section className="max-w-2xl space-y-3 border-t border-zinc-800 pt-8">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Media ownership lines come from our source seed and your API metadata — Pro can surface when
           multiple outlets in one cluster share an owner.{" "}

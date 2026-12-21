@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,14 +12,45 @@ from app.core.config import settings
 from app.models.app_setting import AppSetting
 from app.services.ingest_queue import enqueue_rss_ingest
 
+logger = logging.getLogger(__name__)
+
 INGEST_INTERVAL_MINUTES_KEY = "ingest_interval_minutes"
 INGEST_LAST_SCHEDULED_AT_KEY = "ingest_last_scheduled_at"
+INGEST_SCHEDULE_TICK_SECONDS = 60
 
 ALLOWED_INGEST_INTERVAL_MINUTES: tuple[int, ...] = (15, 30, 60, 120, 360, 720, 1440)
 
+IngestSchedulerDriver = Literal["celery_beat", "api_process", "off"]
+
+
+def celery_ingest_scheduler_active() -> bool:
+    return bool(settings.ingest_scheduler_enabled and settings.redis_url)
+
+
+def api_inline_ingest_scheduler_active() -> bool:
+    """Local `npm run dev:backend` without Redis — tick inside the API process."""
+    if not settings.ingest_scheduler_enabled or settings.redis_url:
+        return False
+    env = settings.sentry_environment.strip().lower()
+    if env in {"development", "dev", "local", "test"}:
+        return True
+    if settings.database_target.is_local:
+        return True
+    if settings.api_expose_docs is True:
+        return True
+    return settings.expose_openapi
+
+
+def ingest_scheduler_driver() -> IngestSchedulerDriver:
+    if celery_ingest_scheduler_active():
+        return "celery_beat"
+    if api_inline_ingest_scheduler_active():
+        return "api_process"
+    return "off"
+
 
 def ingest_scheduler_active() -> bool:
-    return bool(settings.ingest_scheduler_enabled and settings.redis_url)
+    return ingest_scheduler_driver() != "off"
 
 
 async def _get_setting(session: AsyncSession, key: str) -> str | None:
@@ -88,14 +122,15 @@ async def run_scheduled_ingest_if_due(session: AsyncSession) -> dict[str, object
 
     from app.services.ingest_runs import record_ingest_failure, record_ingest_success
     from app.services.ops_alerts import notify_ingest_failed, notify_ingest_finished, notify_ingest_started
-    from app.services.rss_ingestion import run_rss_ingest
+    from app.services.rss_ingestion import IngestResult, run_rss_ingest
 
     await notify_ingest_started(channel="scheduler")
+    result = IngestResult()
     try:
-        result = await run_rss_ingest(session)
+        result = await run_rss_ingest(session, result=result)
     except Exception as exc:
         await notify_ingest_failed(exc, channel="scheduler")
-        await record_ingest_failure(trigger="automatic", started_at=now, error=exc)
+        await record_ingest_failure(trigger="automatic", started_at=now, error=exc, result=result)
         raise
     await notify_ingest_finished(result, channel="scheduler")
     await record_ingest_success(trigger="automatic", started_at=now, result=result)
@@ -105,3 +140,25 @@ async def run_scheduled_ingest_if_due(session: AsyncSession) -> dict[str, object
         "interval_minutes": interval,
         "articles_created": result.articles_created,
     }
+
+
+async def ingest_schedule_background_loop(stop: asyncio.Event) -> None:
+    """Minute tick for dev API when Celery beat is not running."""
+    from app.core.database import SessionLocal
+
+    logger.info(
+        "RSS ingest scheduler active in API process (driver=api_process, tick=%ss)",
+        INGEST_SCHEDULE_TICK_SECONDS,
+    )
+    while not stop.is_set():
+        try:
+            async with SessionLocal() as session:
+                outcome = await run_scheduled_ingest_if_due(session)
+            if outcome.get("triggered"):
+                logger.info("Scheduled RSS ingest triggered: %s", outcome)
+        except Exception:
+            logger.exception("Scheduled ingest tick failed")
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=INGEST_SCHEDULE_TICK_SECONDS)
+        except TimeoutError:
+            pass

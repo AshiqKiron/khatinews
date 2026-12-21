@@ -23,30 +23,39 @@ from app.services.ingest_live import (
 from app.services.ingest_queue import enqueue_rss_ingest, get_active_ingest_job_status, get_ingest_job_status
 from app.services.ops_alerts import notify_ingest_failed, notify_ingest_finished
 from app.services.ingest_response import ingest_response_from_result
-from app.services.rss_ingestion import run_rss_ingest
+from app.services.rss_ingestion import IngestResult, run_rss_ingest
 
 router = APIRouter()
 _ingest_lock = asyncio.Lock()
 
 
-async def _record_inline_failure(started_at: datetime, error: BaseException) -> None:
+async def _record_inline_failure(
+    started_at: datetime,
+    error: BaseException,
+    result: IngestResult | None = None,
+) -> None:
     from app.services.ingest_runs import record_ingest_failure
 
-    await record_ingest_failure(trigger="manual", started_at=started_at, error=error)
+    await record_ingest_failure(trigger="manual", started_at=started_at, error=error, result=result)
 
 
 async def _run_inline_ingest(*, started_at: datetime) -> None:
     """Pull feeds in-process; progress via inline_ingest_status / GET /ingest/jobs/inline."""
+    result = IngestResult()
     try:
         async with SessionLocal() as db:
             try:
-                result = await run_rss_ingest(db, on_source_finished=note_inline_ingest_progress)
+                result = await run_rss_ingest(
+                    db,
+                    result=result,
+                    on_source_finished=note_inline_ingest_progress,
+                )
             except SQLAlchemyError as exc:
                 await db.rollback()
                 raise exc
     except DBAPIError as exc:
         await notify_ingest_failed(exc, channel="api")
-        await _record_inline_failure(started_at, exc)
+        await _record_inline_failure(started_at, exc, result)
         detail = "Database timed out during ingest. Try again or run ingest via Celery worker."
         if "statement timeout" not in str(exc).lower():
             detail = "Database error during ingest. Try again."
@@ -54,12 +63,12 @@ async def _run_inline_ingest(*, started_at: datetime) -> None:
         return
     except SQLAlchemyError as exc:
         await notify_ingest_failed(exc, channel="api")
-        await _record_inline_failure(started_at, exc)
+        await _record_inline_failure(started_at, exc, result)
         publish_inline_ingest_error("Database error during ingest. Partial pulls may have saved; try again.")
         return
     except Exception as exc:
         await notify_ingest_failed(exc, channel="api")
-        await _record_inline_failure(started_at, exc)
+        await _record_inline_failure(started_at, exc, result)
         detail = redact_secrets(str(exc))[:500] or "Ingest failed unexpectedly."
         publish_inline_ingest_error(detail)
         return

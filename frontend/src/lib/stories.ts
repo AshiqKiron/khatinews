@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 
 import {
   fetchArticlesFeed,
+  fetchClusterSearch,
   sanitizeArticle,
   tryApiGet,
   tryFetchClusterBySlug,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/mixed-script-text";
 import { safeHttpUrl, safeImageSrc } from "@/lib/safe-url";
 import { applySourceDerivedSummaries } from "@/lib/source-digest";
+import { normalizeSiteSearchQuery } from "@/lib/site-search-query";
 import { FEED_PAGE_SIZE } from "@/lib/subscription-features";
 
 /** Cluster and article pages are heavier than a shell listing, so wait longer than the 750ms shell timeout. */
@@ -197,6 +199,47 @@ export async function getLatestArticlesFeed(
   offset = 0,
 ): Promise<{ items: Article[]; total: number; fromApi: boolean }> {
   return fetchArticlesFeed(limit, undefined, offset, FEED_PAGE_TIMEOUT_MS);
+}
+
+function storyMatchesSearchQuery(story: Story, query: string): boolean {
+  const needle = query.toLocaleLowerCase();
+  const haystacks = [
+    story.title,
+    story.titleBn,
+    story.category,
+    story.categoryBn,
+    ...story.articles.flatMap((article) => [article.headline, article.excerpt, article.sourceName ?? ""]),
+  ];
+  return haystacks.some((part) => part && part.toLocaleLowerCase().includes(needle));
+}
+
+export async function searchStories(
+  rawQuery: string,
+  limit = FEED_PAGE_SIZE,
+  offset = 0,
+): Promise<StoryPage & { query: string }> {
+  const query = normalizeSiteSearchQuery(rawQuery);
+  if (!query) {
+    return { stories: [], total: 0, fromApi: false, query: "" };
+  }
+
+  const data = await fetchClusterSearch(query, limit, offset, FEED_PAGE_TIMEOUT_MS);
+  if (data.fromApi) {
+    return {
+      stories: data.items.map((cluster) => storyFromCluster(cluster)),
+      total: data.total,
+      fromApi: true,
+      query,
+    };
+  }
+
+  const demo = DEMO_STORIES.map(finalizeStory).filter((story) => storyMatchesSearchQuery(story, query));
+  return {
+    stories: demo.slice(offset, offset + limit),
+    total: demo.length,
+    fromApi: false,
+    query,
+  };
 }
 
 export async function getBlindspotStories(

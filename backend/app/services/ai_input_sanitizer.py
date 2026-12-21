@@ -284,6 +284,11 @@ def sanitize_fetched_source_text(raw_html_or_text: str) -> str:
     return cleaned
 
 
+def sanitize_site_search_query(query: str) -> str:
+    """Plain-text story/headline search — same guardrails as claim search."""
+    return sanitize_verification_search_query(query)
+
+
 def sanitize_verification_search_query(query: str) -> str:
     """Plain-text claim search terms — no tsquery operators or SQL metacharacters."""
     if not query or not query.strip():

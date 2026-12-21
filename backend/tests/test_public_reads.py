@@ -5,9 +5,11 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timezone
 
+from sqlalchemy import select
 from sqlalchemy.dialects import postgresql
 
 from app.models.article import Article
+from app.models.cluster import Cluster
 from app.services.admin_stats import recent_cluster_overview_statement
 from app.services.public_reads import (
     PUBLIC_LIST_ARTICLE_CAP,
@@ -16,6 +18,7 @@ from app.services.public_reads import (
     article_newest_first_key,
     capped_cluster_articles_statement,
     cluster_page_statement,
+    cluster_search_where,
     rumor_list_statement,
 )
 
@@ -80,6 +83,12 @@ class PublicReadQueryTests(unittest.TestCase):
         undated = Article(id=1, source_id=1, title="undated", url="https://example.com/undated")
         ordered = sorted([undated, dated], key=article_newest_first_key)
         self.assertEqual([row.id for row in ordered], [2, 1])
+
+    def test_cluster_search_uses_headline_ledger_fts(self) -> None:
+        sql = _sql(select(Cluster).where(cluster_search_where("dhaka", ilike_pattern="%dhaka%")))
+        self.assertIn("plainto_tsquery", sql)
+        self.assertIn("article_titles.search_vector", sql)
+        self.assertIn("clusters.title ilike", sql)
 
 
 class TotalCountCacheTests(unittest.TestCase):

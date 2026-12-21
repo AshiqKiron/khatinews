@@ -1,7 +1,16 @@
 "use client";
 
 import type { Story } from "@/lib/demo-data";
-import { coverageStats } from "@/lib/coverage";
+import {
+  clusterDominantFactuality,
+  clusterTopOwnerType,
+  coverageLeanBuckets,
+  coverageLocaleCounts,
+  coverageStats,
+  dominantLeanBucket,
+  factualityDisplayLabel,
+  type CoverageLeanBucket,
+} from "@/lib/coverage";
 import { PERSPECTIVE_META, spectrumCopy, spectrumOrder } from "@/lib/perspectives";
 import { formatRelativeTimeEn } from "@/lib/relative-time";
 import { REPORTING_TONE_META, REPORTING_TONE_ORDER, reportingStats } from "@/lib/reporting-spectrum";
@@ -9,10 +18,25 @@ import { coverageSpectrumModeForStory } from "@/lib/story-topics";
 
 type Props = {
   story: Story;
-  density?: "default" | "compact";
+  density?: "default" | "compact" | "sidebar";
   hideHeading?: boolean;
   className?: string;
 };
+
+const LEAN_BUCKET_LABEL_EN: Record<CoverageLeanBucket, string> = {
+  left: "Left",
+  center: "Center",
+  right: "Right",
+};
+
+function SidebarMetricRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-1.5">
+      <dt className="text-[13px] text-zinc-400">{label}</dt>
+      <dd className="shrink-0 text-[13px] font-medium tabular-nums text-zinc-100">{value}</dd>
+    </div>
+  );
+}
 
 function StatRow({
   labelEn,
@@ -107,6 +131,64 @@ export function StoryCoverageDetails({
             color: PERSPECTIVE_META[perspective].color,
           };
         });
+
+  if (density === "sidebar") {
+    const locale = coverageLocaleCounts(story);
+    const lean = coverageLeanBuckets(story);
+    const leanDominant = dominantLeanBucket(lean);
+    const factuality = clusterDominantFactuality(story);
+    const topOwnerType = clusterTopOwnerType(story);
+
+    const leanRows =
+      spectrumMode === "reporting" && reporting
+        ? ([
+            { label: "Factual", value: reporting.counts.factual },
+            { label: "Mixed", value: reporting.counts.mixed },
+            {
+              label: "Clickbait / rumor",
+              value: reporting.counts.clickbait + reporting.counts.rumor,
+            },
+          ] as const)
+        : ([
+            { label: "Leaning left", value: lean.left },
+            { label: "Leaning right", value: lean.right },
+            { label: "Center", value: lean.center },
+          ] as const);
+
+    const biasLine =
+      spectrumMode === "reporting" && reporting
+        ? `${reporting.dominantPercent}% ${REPORTING_TONE_META[reporting.dominantTone].labelEn}`
+        : `${leanDominant.percent}% ${LEAN_BUCKET_LABEL_EN[leanDominant.bucket]}`;
+
+    const factualityValue = factuality ? factualityDisplayLabel(factuality) : "—";
+    const ownerTypeValue = topOwnerType ?? "—";
+
+    return (
+      <section
+        className={`editorial-card p-4 ${className}`}
+        aria-labelledby="story-coverage-details-sidebar-title"
+      >
+        <h2
+          id="story-coverage-details-sidebar-title"
+          className="text-sm font-semibold text-zinc-100"
+        >
+          Coverage details
+        </h2>
+        <dl className="mt-3">
+          <SidebarMetricRow label="Total news sources" value={stats.total} />
+          <SidebarMetricRow label="Local coverage" value={locale.local} />
+          <SidebarMetricRow label="International coverage" value={locale.international} />
+          {leanRows.map((row) => (
+            <SidebarMetricRow key={row.label} label={row.label} value={row.value} />
+          ))}
+          <SidebarMetricRow label="Last updated" value={lastUpdated} />
+          <SidebarMetricRow label="Bias distribution" value={biasLine} />
+          <SidebarMetricRow label="Factuality" value={factualityValue} />
+          <SidebarMetricRow label="Top owner type" value={ownerTypeValue} />
+        </dl>
+      </section>
+    );
+  }
 
   if (density === "compact") {
     return (

@@ -141,6 +141,29 @@ export function fetchClusters(limit = 12, offset = 0) {
   }));
 }
 
+export async function fetchClusterSearch(
+  query: string,
+  limit = 20,
+  offset = 0,
+  timeoutMs = API_LISTING_TIMEOUT_MS,
+): Promise<{ items: Cluster[]; total: number; fromApi: boolean }> {
+  const params = new URLSearchParams({
+    q: query,
+    limit: String(limit),
+    offset: String(offset),
+  });
+  const data = await tryApiGet<{ items: Cluster[]; total: number }>(
+    `/clusters/search?${params.toString()}`,
+    timeoutMs,
+  );
+  if (!data) return { items: [], total: 0, fromApi: false };
+  return {
+    items: (data.items ?? []).map(sanitizeCluster),
+    total: data.total ?? 0,
+    fromApi: true,
+  };
+}
+
 export async function tryFetchClusterBySlug(slug: string): Promise<ClusterDetail | null> {
   const detail = await tryApiGet<ClusterDetail>(
     `/clusters/${encodeRouteSlug(slug)}`,

@@ -5,7 +5,13 @@ from app.core.database import get_db
 from app.models.cluster import Cluster
 from app.schemas.cluster import ClusterArticleRead, ClusterDetail, ClusterListResponse
 from app.services.article_titles import snapshot_headline
-from app.services.public_reads import get_public_cluster, limit_public_read, list_public_clusters
+from app.services.ai_input_sanitizer import InputValidationError, sanitize_site_search_query
+from app.services.public_reads import (
+    get_public_cluster,
+    limit_public_read,
+    list_public_clusters,
+    search_public_clusters,
+)
 
 router = APIRouter()
 
@@ -80,6 +86,22 @@ async def list_clusters(
 ) -> ClusterListResponse:
     await limit_public_read(db)
     clusters, total = await list_public_clusters(db, limit=limit, offset=offset)
+    return ClusterListResponse(items=[cluster_to_detail(row) for row in clusters], total=total)
+
+
+@router.get("/search", response_model=ClusterListResponse)
+async def search_clusters(
+    q: str = Query(..., min_length=2, max_length=200),
+    db: AsyncSession = Depends(get_db),
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0),
+) -> ClusterListResponse:
+    try:
+        safe_q = sanitize_site_search_query(q)
+    except InputValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await limit_public_read(db)
+    clusters, total = await search_public_clusters(db, query=safe_q, limit=limit, offset=offset)
     return ClusterListResponse(items=[cluster_to_detail(row) for row in clusters], total=total)
 
 

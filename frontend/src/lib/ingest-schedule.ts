@@ -15,7 +15,10 @@ export function ingestIntervalLabel(minutes: number): string {
 }
 
 export function formatIngestScheduleHint(schedule: AdminIngestSchedule): string {
-  if (schedule.scheduler_enabled) {
+  if (schedule.scheduler_driver === "api_process") {
+    return `Automatic pulls run about ${ingestIntervalLabel(schedule.interval_minutes).toLowerCase()} while npm run dev:backend is running (no Redis needed).`;
+  }
+  if (schedule.scheduler_enabled || schedule.scheduler_driver === "celery_beat") {
     return `Automatic pulls run about ${ingestIntervalLabel(schedule.interval_minutes).toLowerCase()} when Celery beat is running.`;
   }
   return "Run Celery beat (REDIS_URL), or enable Vercel Cron on GET /api/cron/ingest (see frontend/.env.example).";
@@ -27,7 +30,11 @@ export function nextIngestPullEstimate(schedule: AdminIngestSchedule): string | 
   if (Number.isNaN(last)) return null;
   const next = last + schedule.interval_minutes * MINUTE;
   const delta = next - Date.now();
-  if (delta <= 0) return "Due now (beat checks every minute)";
+  if (delta <= 0) {
+    return schedule.scheduler_driver === "api_process"
+      ? "Due now (dev API checks every minute)"
+      : "Due now (beat checks every minute)";
+  }
   if (delta < HOUR) {
     const mins = Math.ceil(delta / MINUTE);
     return `Next automatic pull in ~${mins} min`;

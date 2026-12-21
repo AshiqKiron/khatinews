@@ -39,10 +39,14 @@ class AdminClusterPreview(BaseModel):
     article_count: int
 
 
+IngestSchedulerDriver = Literal["celery_beat", "api_process", "off"]
+
+
 class AdminIngestScheduleResponse(BaseModel):
     interval_minutes: int
     allowed_intervals_minutes: list[int]
     scheduler_enabled: bool
+    scheduler_driver: IngestSchedulerDriver = "off"
     last_scheduled_at: datetime | None = None
 
 

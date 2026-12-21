@@ -829,9 +829,11 @@ async def run_rss_ingest_for_source(session: AsyncSession, source_id: int) -> In
 async def run_rss_ingest(
     session: AsyncSession,
     *,
+    result: IngestResult | None = None,
     on_source_finished: Callable[[IngestResult, int, int], None] | None = None,
 ) -> IngestResult:
-    result = IngestResult()
+    if result is None:
+        result = IngestResult()
     await _begin_ingest_transaction(session)
     await ensure_sources_seeded(session)
     await session.flush()

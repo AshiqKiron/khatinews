@@ -155,11 +155,13 @@ export function pickClusterWalkback(outlets: WalkbackOutlet[]): WalkbackSentence
 }
 
 export function walkbackForStory(story: Story): WalkbackSentence | null {
-  return pickClusterWalkback(
+  const picked = pickClusterWalkback(
     enrichArticles(story).map((article) => ({
       sourceName: article.sourceName,
       headline: article.headline,
       excerpt: article.excerpt,
     })),
   );
+  if (!picked?.sentence.trim()) return null;
+  return picked;
 }

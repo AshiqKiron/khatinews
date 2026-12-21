@@ -4,6 +4,7 @@ from app.services.ai_input_sanitizer import (
     InputValidationError,
     sanitize_plain_text,
     sanitize_short_label,
+    sanitize_site_search_query,
     sanitize_verification_search_query,
     validate_http_url,
     validate_image_http_url,
