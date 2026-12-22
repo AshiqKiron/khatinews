@@ -16,15 +16,11 @@ import {
   writeTopStoriesCache,
 } from "@/lib/client-story-cache";
 import { hydrateClientStories } from "@/lib/client-story-hydrate";
-import { DEMO_STORIES, getStoryBySlug, TAKEN_DOWN_PREVIEW_SLUG, type Story } from "@/lib/demo-data";
-import {
-  FOLLOWED_STORIES_CHANGED_EVENT,
-  readFollowedStorySlugs,
-  toggleStoryFollowed,
-} from "@/lib/followed-stories";
+import { DEMO_STORIES, TAKEN_DOWN_PREVIEW_SLUG, type Story } from "@/lib/demo-data";
 import { HOME_TOP_STORIES_LIMIT } from "@/lib/subscription-features";
 import { useProAccess } from "@/lib/use-pro-access";
 import { FIRST_HEADLINE_PREVIEW_SLUG } from "@/lib/first-headline";
+import { applyQuietHeadlineEditsFromStories } from "@/lib/reading-history";
 import { WALKBACK_PREVIEW_SLUG } from "@/lib/walkback-line";
 import { etagFromContentFingerprint } from "@/lib/feed-etag";
 import {
@@ -34,38 +30,13 @@ import {
   type StoryTopicId,
 } from "@/lib/story-topics";
 
-function withWalkbackPreview(stories: Story[]): Story[] {
-  const preview = getStoryBySlug(WALKBACK_PREVIEW_SLUG);
-  if (!preview) return stories;
-  return [preview, ...stories.filter((story) => story.slug !== WALKBACK_PREVIEW_SLUG)];
-}
-
-function withFirstHeadlinePreview(stories: Story[]): Story[] {
-  const preview = getStoryBySlug(FIRST_HEADLINE_PREVIEW_SLUG);
-  if (!preview) return stories;
-  return [preview, ...stories.filter((story) => story.slug !== FIRST_HEADLINE_PREVIEW_SLUG)];
-}
-
-function withVaultPreview(stories: Story[]): Story[] {
-  const preview = getStoryBySlug(TAKEN_DOWN_PREVIEW_SLUG);
-  if (!preview) return stories;
-  return [preview, ...stories.filter((story) => story.slug !== TAKEN_DOWN_PREVIEW_SLUG)];
-}
-
-function withPinnedPreviews(stories: Story[]): Story[] {
-  return withFirstHeadlinePreview(withVaultPreview(withWalkbackPreview(stories)));
-}
-
-const INITIAL_STORIES = hydrateClientStories(
-  withPinnedPreviews(DEMO_STORIES.slice(0, HOME_TOP_STORIES_LIMIT)),
-);
+const INITIAL_STORIES = hydrateClientStories(DEMO_STORIES.slice(0, HOME_TOP_STORIES_LIMIT));
 
 export function HomeStoryGridClient() {
   const searchParams = useSearchParams();
   const [stories, setStories] = useState<Story[]>(INITIAL_STORIES);
   const [activeTopicId, setActiveTopicId] = useState<StoryTopicId>("all");
   const { isPro, proKnown } = useProAccess();
-  const [followedSlugs, setFollowedSlugs] = useState<string[]>([]);
   const [feedTotal, setFeedTotal] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -77,13 +48,6 @@ export function HomeStoryGridClient() {
       setStories(cached.stories);
       if (typeof cached.total === "number") setFeedTotal(cached.total);
     }
-    setFollowedSlugs(readFollowedStorySlugs());
-  }, []);
-
-  useEffect(() => {
-    const syncFollowed = () => setFollowedSlugs(readFollowedStorySlugs());
-    window.addEventListener(FOLLOWED_STORIES_CHANGED_EVENT, syncFollowed);
-    return () => window.removeEventListener(FOLLOWED_STORIES_CHANGED_EVENT, syncFollowed);
   }, []);
 
   useEffect(() => {
@@ -155,19 +119,19 @@ export function HomeStoryGridClient() {
     };
   }, []);
 
-  const pinnedStories = useMemo(() => withPinnedPreviews(stories), [stories]);
+  useEffect(() => {
+    applyQuietHeadlineEditsFromStories(stories);
+  }, [stories]);
 
-  const visibleTopicIds = useMemo(() => visibleTopicIdsForStories(pinnedStories), [pinnedStories]);
+  const visibleTopicIds = useMemo(() => visibleTopicIdsForStories(stories), [stories]);
 
   const filteredStories = useMemo(
-    () => pinnedStories.filter((story) => storyMatchesTopic(story, activeTopicId)),
-    [pinnedStories, activeTopicId],
+    () => stories.filter((story) => storyMatchesTopic(story, activeTopicId)),
+    [stories, activeTopicId],
   );
 
   const showFeaturedBand = activeTopicId === "all" && filteredStories.length >= 2;
   const gridStories = showFeaturedBand ? filteredStories.slice(1) : filteredStories;
-
-  const followedSet = useMemo(() => new Set(followedSlugs), [followedSlugs]);
 
   const canLoadMore =
     !refreshing &&
@@ -205,14 +169,6 @@ export function HomeStoryGridClient() {
       setLoadingMore(false);
     }
   }, [loadingMore, refreshing, stories]);
-
-  const handleToggleFollow = useCallback(
-    (slug: string) => {
-      const story = stories.find((item) => item.slug === slug);
-      setFollowedSlugs(toggleStoryFollowed(slug, story?.titleBn));
-    },
-    [stories],
-  );
 
   const topicFilterProps = {
     activeTopicId,
@@ -256,10 +212,10 @@ export function HomeStoryGridClient() {
               </Link>
             </p>
             <p>
-              <span className="font-bengali font-medium">ডেমো — প্রথম শিরোনাম</span>
+              <span className="font-bengali font-medium">ডেমো — নিঃশব্দ শিরোনাম বদল</span>
               <span className="text-amber-900/80 dark:text-amber-100/75">
                 {" "}
-                · First headline (গ্রেপ্তার → গুঞ্জন, ৪০ মিনিট, সংশোধনী নেই):{" "}
+                · Quiet headline edits (3 desks, original vs current + clock):{" "}
               </span>
               <Link
                 href={`/story/${FIRST_HEADLINE_PREVIEW_SLUG}`}
@@ -285,18 +241,11 @@ export function HomeStoryGridClient() {
                   </p>
                 ) : proKnown && isPro && story.slug === FIRST_HEADLINE_PREVIEW_SLUG ? (
                   <p className="mb-2 text-xs font-medium text-rose-800 dark:text-rose-200">
-                    <span className="font-bengali">নমুনা · প্রথম শিরোনাম</span>
-                    <span className="text-rose-900/70 dark:text-rose-100/60"> · First headline demo card</span>
+                    <span className="font-bengali">নমুনা · নিঃশব্দ শিরোনাম বদল</span>
+                    <span className="text-rose-900/70 dark:text-rose-100/60"> · Quiet headline edits demo</span>
                   </p>
                 ) : null}
-                <StoryFeedCard
-                  variant="home"
-                  story={story}
-                  isPro={isPro}
-                  proKnown={proKnown}
-                  followed={followedSet.has(story.slug)}
-                  onToggleFollow={handleToggleFollow}
-                />
+                <StoryFeedCard variant="home" story={story} />
               </div>
             ))}
           </div>

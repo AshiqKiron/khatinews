@@ -271,16 +271,16 @@ const DEMO_STORIES_BASE: Story[] = [
   },
   {
     slug: "first-headline-greptar",
-    title: "A desk softened arrest to whisper, and added no correction",
+    title: "Three desks softened arrest to rumor, and added no correction",
     titleBn: "একজন বিএনপি নেতাকে নিয়ে গুঞ্জন",
     summary:
-      "Sample. The first headline and the share card are kept. Forty minutes later the desk changed গ্রেপ্তার to গুঞ্জন and did not add a correction.",
+      "Sample. Three desks changed a headline after the story was opened. The original lines and the clock stay; none of them added a correction.",
     summaryBn:
-      "নমুনা। প্রথম শিরোনাম আর সেই মুহূর্তের শেয়ার কার্ড আটকে রাখা হয়েছে। চল্লিশ মিনিট পর ডেস্ক গ্রেপ্তারকে গুঞ্জন করেছে, সংশোধনী দেয়নি।",
+      "নমুনা। খবর খোলার পর তিনটি ডেস্ক শিরোনাম বদলেছে। আসল লাইন আর ঘড়ি আটকে আছে; কেউ সংশোধনী দেয়নি।",
     category: "News",
     categoryBn: "সংবাদ",
     isBlindspot: false,
-    updatedAt: "2026-11-12T04:00:00Z",
+    updatedAt: "2026-11-12T04:30:00Z",
     perspectiveSummaries: {},
     articles: [
       {
@@ -298,6 +298,28 @@ const DEMO_STORIES_BASE: Story[] = [
           description: "পুলিশ একজন বিএনপি নেতাকে গ্রেপ্তার করেছে বলে খবর ছড়িয়েছে।",
           imageUrl: STORY_IMAGE_PLACEHOLDER,
         },
+      },
+      {
+        sourceId: "jugantor",
+        headline: "বিএনপি নেতাকে নিয়ে গুঞ্জন",
+        url: "https://www.jugantor.com/national/first-headline-greptar",
+        excerpt: "গ্রেপ্তারের খবরটি নিশ্চিত হয়নি।",
+        publishedAt: "2026-11-12T03:25:00Z",
+        originalHeadline: "বিএনপি নেতা গ্রেপ্তার",
+        originalSeenAt: "2026-11-12T03:25:00Z",
+        headlineEditedAt: "2026-11-12T04:20:00Z",
+        correctionNoted: false,
+      },
+      {
+        sourceId: "samakal",
+        headline: "বিএনপি নেতার গ্রেপ্তার নিয়ে খবর",
+        url: "https://samakal.com/bangladesh/first-headline-greptar",
+        excerpt: "পুলিশ কাউকে আটক করেছে কি না, তা পরিষ্কার নয়।",
+        publishedAt: "2026-11-12T03:30:00Z",
+        originalHeadline: "গ্রেপ্তার হলেন বিএনপি নেতা",
+        originalSeenAt: "2026-11-12T03:30:00Z",
+        headlineEditedAt: "2026-11-12T04:30:00Z",
+        correctionNoted: false,
       },
       {
         sourceId: "daily-star",

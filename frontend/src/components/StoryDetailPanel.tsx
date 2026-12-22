@@ -14,7 +14,7 @@ import { SharedOwnershipReveal } from "@/components/SharedOwnershipReveal";
 import { UnnamedSourceReveal } from "@/components/UnnamedSourceReveal";
 import { TakenDownVault } from "@/components/TakenDownVault";
 import { WalkbackPin } from "@/components/WalkbackPin";
-import { FirstHeadlineCards } from "@/components/FirstHeadlineCard";
+import { QuietHeadlineEdits } from "@/components/QuietHeadlineEdits";
 import { StoryDetailMetaBar } from "@/components/StoryDetailMetaBar";
 import { StoryDetailSidebar } from "@/components/StoryDetailSidebar";
 import { optionalStoryLeadImageUrl } from "@/lib/article-image-url";
@@ -152,6 +152,7 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
       titleBn: hydrated.titleBn,
       biasScore: clusterBiasScore(hydrated),
       topicId: readingTopicIdForStory(hydrated),
+      articles: hydrated.articles,
       ...(sourceNames.length > 0 ? { sourceNames } : {}),
       ...(hydrated.isBlindspot &&
       hydrated.blindspotPerspective &&
@@ -233,7 +234,12 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
         ) : story.summaryBn ? (
           <p className="text-sm leading-relaxed text-zinc-400">{story.summaryBn}</p>
         ) : null}
-        <FirstHeadlineCards articles={story.articles} isPro={isPro} proKnown={proKnown} />
+        <QuietHeadlineEdits
+          slug={slug}
+          articles={story.articles}
+          isPro={isPro}
+          proKnown={proKnown}
+        />
         <StoryDetailMetaBar
           story={story}
           slug={slug}

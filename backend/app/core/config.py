@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     # Queue RSS ingest via Celery when Redis is configured (keeps API stateless under load)
     ingest_async_enabled: bool = True
     # Default RSS pull interval when app_settings row is missing (admin can override in UI)
-    ingest_interval_minutes_default: int = 1440
+    ingest_interval_minutes_default: int = 120
     # Celery beat tick enqueues ingest when interval elapsed (requires REDIS_URL)
     ingest_scheduler_enabled: bool = True
 
@@ -80,7 +80,7 @@ class Settings(BaseSettings):
     rate_limit_verify_anon_per_hour: int = 5
     rate_limit_verify_auth_per_hour: int = 30
     rate_limit_verify_pro_per_hour: int = 200
-    rate_limit_ingest_per_hour: int = 20
+    rate_limit_ingest_per_hour: int = 200
     rate_limit_admin_per_hour: int = 60
 
     # Optional — validate Supabase JWT for auth-tier limits and Pro entitlement lookup

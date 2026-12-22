@@ -14,6 +14,8 @@ export type SubscriptionStatus =
   | "canceled"
   | "expired";
 
+export type ReferralStatus = "pending" | "accepted" | "expired";
+
 export type Database = {
   public: {
     Tables: {
@@ -283,6 +285,65 @@ export type Database = {
         };
         Relationships: [];
       };
+      referrals: {
+        Row: {
+          id: string;
+          referrer_id: string;
+          sender_name: string;
+          recipient_email: string;
+          token_hash: string;
+          status: ReferralStatus;
+          accepted_by_user_id: string | null;
+          accepted_at: string | null;
+          expires_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          referrer_id: string;
+          sender_name: string;
+          recipient_email: string;
+          token_hash: string;
+          status?: ReferralStatus;
+          accepted_by_user_id?: string | null;
+          accepted_at?: string | null;
+          expires_at: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          sender_name?: string;
+          recipient_email?: string;
+          token_hash?: string;
+          status?: ReferralStatus;
+          accepted_by_user_id?: string | null;
+          accepted_at?: string | null;
+          expires_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      referral_grants: {
+        Row: {
+          id: string;
+          user_id: string;
+          referral_id: string;
+          months: number;
+          granted_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          referral_id: string;
+          months?: number;
+          granted_at?: string;
+        };
+        Update: {
+          months?: number;
+        };
+        Relationships: [];
+      };
       payment_transactions: {
         Row: {
           id: string;
@@ -325,10 +386,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      try_record_referral_grant: {
+        Args: { p_user_id: string; p_referral_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       subscription_plan: SubscriptionPlan;
+      referral_status: ReferralStatus;
       subscription_status: SubscriptionStatus;
     };
     CompositeTypes: {

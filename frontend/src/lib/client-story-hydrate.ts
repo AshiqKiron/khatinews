@@ -1,5 +1,6 @@
 import { STORY_IMAGE_PLACEHOLDER } from "@/lib/article-image-url";
 import { getStoryBySlug, type Story } from "@/lib/demo-data";
+import { QUIET_HEADLINE_EDITS_PREVIEW_SLUG } from "@/lib/quiet-headline-edits";
 import {
   containsMixedScriptGlued,
   hasBengaliScript,
@@ -22,11 +23,18 @@ export function hydrateClientStory(story: Story): Story {
     ? normalizeMixedScriptHeadline(story.summaryBn)
     : story.summaryBn;
 
+  const articleSource =
+    demo &&
+    story.slug === QUIET_HEADLINE_EDITS_PREVIEW_SLUG &&
+    demo.articles.length >= story.articles.length
+      ? demo.articles
+      : story.articles;
+
   return {
     ...story,
     titleBn,
     summaryBn,
-    articles: story.articles.map((article) => {
+    articles: articleSource.map((article) => {
       const social = article.socialPreview;
       return {
         ...article,

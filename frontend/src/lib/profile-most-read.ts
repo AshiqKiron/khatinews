@@ -134,7 +134,7 @@ export function computeMostReadPeople(
     .slice(0, MAX_ROWS);
 }
 
-/** Illustrative slice for the profile “Demo Data” tab (Ground News–style counts). */
+/** Illustrative slice for profile My News Bias most-read lists (Ground News–style counts). */
 export function demoMostReadSubjects(): MostReadSubjectRow[] {
   return [
     { topicId: "politics", labelEn: "Politics", labelBn: "রাজনীতি", articleCount: 208 },

@@ -38,6 +38,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/shorup
       REDIS_URL: redis://redis:6379/0
       INGEST_ASYNC_ENABLED: "true"
+      RATE_LIMIT_INGEST_PER_HOUR: "200"
+      INGEST_INTERVAL_MINUTES_DEFAULT: "120"
       CORS_ORIGINS: '["http://localhost:3000"]'
     depends_on:
       postgres:

@@ -65,6 +65,7 @@ export function SiteFooter() {
           <Link href="/blindspot">Blindspot</Link>
           <Link href="/about">About</Link>
           <Link href="/pro">Pro</Link>
+          <Link href="/pro#refer">Refer a friend</Link>
         </nav>
       </div>
     </footer>

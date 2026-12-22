@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 
+import { ClientErrorBoundary } from "@/components/ClientErrorBoundary";
 import { FeatureMatrixTable } from "@/components/FeatureMatrixTable";
 import { PaywallModal } from "@/components/PaywallModal";
+import { ReferralSharePanel } from "@/components/referrals/ReferralSharePanel";
 import { SubscriptionPlanCards } from "@/components/SubscriptionPlanCards";
 
 export default function ProPage() {
@@ -17,6 +19,11 @@ export default function ProPage() {
           Compare Free and khatinews Pro — same trust tools, deeper archive and analytics on Pro.
           A day pass unlocks Pro for 24 hours.
         </p>
+        <p>
+          <a href="#refer" className="text-sm text-accent hover:underline">
+            Share 1 month of free Pro
+          </a>
+        </p>
       </header>
 
       <SubscriptionPlanCards onBuyPro={() => setOpen(true)} />
@@ -25,6 +32,10 @@ export default function ProPage() {
         <h2 className="text-sm font-medium text-zinc-400">Free vs Pro</h2>
         <FeatureMatrixTable />
       </section>
+
+      <ClientErrorBoundary title="Referral form could not load">
+        <ReferralSharePanel />
+      </ClientErrorBoundary>
 
       <PaywallModal open={open} onClose={() => setOpen(false)} />
     </div>

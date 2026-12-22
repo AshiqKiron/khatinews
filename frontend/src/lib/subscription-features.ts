@@ -91,6 +91,19 @@ export const SUBSCRIPTION_FEATURE_MATRIX: SubscriptionFeatureRow[] = [
       "Profile shows left/center/right-style reading mix from stories you open on this device.",
   },
   {
+    id: "echo_chamber_score",
+    category: "Trust & Bias",
+    categoryBn: "বিশ্বাস ও ঝুঁক",
+    name: "Echo chamber score",
+    nameBn: "ইকো চেম্বার স্কোর",
+    free: "yes",
+    pro: "yes",
+    freeNote: "0–100 plus narrow / mixed / wide",
+    proNote: "Which owner, which side you skipped — shareable",
+    tooltip:
+      "One number on Profile from unique outlets, unique owners, missing perspective buckets, and factuality mix. Free sees the score and band; Pro sees why.",
+  },
+  {
     id: "media_spin_digest",
     category: "Trust & Bias",
     categoryBn: "বিশ্বাস ও ঝুঁক",
@@ -171,14 +184,14 @@ export const SUBSCRIPTION_FEATURE_MATRIX: SubscriptionFeatureRow[] = [
     id: "first_headline",
     category: "Trust & Bias",
     categoryBn: "বিশ্বাস ও ঝুঁক",
-    name: "First headline",
-    nameBn: "প্রথম শিরোনাম",
-    free: "yes",
+    name: "Quiet headline edits",
+    nameBn: "নিঃশব্দ শিরোনাম বদল",
+    free: "locked",
     pro: "yes",
-    freeNote: "Both lines and the clock when a desk edits and adds no correction",
-    proNote: "The social preview frozen the moment the story appeared",
+    freeNote: "3 desks changed a headline after you opened the story",
+    proNote: "Original vs current lines + clock",
     tooltip:
-      "When a desk edits a headline without a correction, see the first wording, today's line, and the clock.",
+      "After you open a story, we watch whether desks rewrite the headline. Free sees the desk count; Pro sees the original line, the current line, and the clock.",
   },
   {
     id: "follow_story",
@@ -201,7 +214,7 @@ export const SUBSCRIPTION_FEATURE_MATRIX: SubscriptionFeatureRow[] = [
     pro: "yes",
     proNote: "Counts which outlet links you open for your personal bias dashboard.",
     tooltip:
-      "Optional: count outbound article clicks on this device to refine My News Bias (Pro, opt-in).",
+      "Counts outbound article clicks on this device to refine My News Bias (Pro, automatic on this device).",
   },
   {
     id: "custom_topic_radar_alerts",

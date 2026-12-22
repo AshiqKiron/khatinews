@@ -89,6 +89,23 @@ export default function HowItWorksPage() {
       </section>
 
       <section
+        id="echo-chamber"
+        className="max-w-3xl scroll-mt-24 space-y-3 border-t border-zinc-800 pt-8"
+      >
+        <h2 className="font-display text-xl text-zinc-50">Echo chamber score</h2>
+        <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+          Profile shows one 0–100 number from unique outlets, unique owners, missing perspective
+          buckets, and factuality mix — not three separate charts. Everyone sees the score plus{" "}
+          <span className="text-zinc-300">narrow / mixed / wide</span>. Pro sees why: which owner
+          dominates, and which side you skipped. The card is shareable.
+        </p>
+        <p className="font-bengali text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+          ইকো চেম্বার স্কোর প্রোফাইলে একটা সংখ্যা। ফ্রি পাঠক দেখেন স্কোর ও সংকীর্ণ/মিশ্র/বিস্তৃত;
+          প্রো দেখেন কোন মালিক, কোন দিক বাদ পড়েছে।
+        </p>
+      </section>
+
+      <section
         id="factuality"
         className="max-w-3xl scroll-mt-24 space-y-3 border-t border-zinc-800 pt-8"
       >

@@ -1,6 +1,6 @@
 import { getSourceById, type StoryArticle } from "@/lib/demo-data";
 
-/** Sample cluster pinned on the home feed so the frozen headline is visible. */
+/** Sample cluster linked from Pro home banners so the frozen headline is visible. */
 export const FIRST_HEADLINE_PREVIEW_SLUG = "first-headline-greptar";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";

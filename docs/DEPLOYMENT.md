@@ -8,7 +8,7 @@ How to ship new features to **khatinews.com** without breaking the site. Use thi
 |-------|------|----------------------|
 | **Frontend** | Next.js PWA — `khatinews.com`, `admin.khatinews.com` (same deployment) | Broken UI, stale JS chunks after deploy |
 | **Backend API** | FastAPI — `/api/v1`, `GET /health` | 5xx, wrong JSON shapes |
-| **Celery workers** | Queues `ingest`, `verification` | Ingest / verify jobs fail |
+| **Celery workers + beat** | Queues `ingest`, `verification`; beat schedules RSS | Ingest / verify jobs fail; stale home feed |
 | **Supabase Postgres** | **One DB:** news (`articles`, `clusters`, `verified_claims` + pgvector) **and** auth/Pro (`profiles`, `subscriptions`, RLS) | Enable `vector` extension; use pooler URL for API/workers |
 
 Reads are designed to **degrade** (demo stories, `ApiDegradedBanner`) when the news API is unreachable. **Writes** (verify submit, admin, ingest) must surface real errors — do not rely on demo fallback for those paths.
@@ -31,7 +31,7 @@ PR + review → CI (lint, build, tests) → staging (prod-shaped env)
 - Backend: `GET /health` (frontend proxy: `/backend-health` in `next.config.ts`).
 - Public: home (`/api/feed/top`), one story slug, `/verify`, `/verify/database`.
 - Admin: `admin.khatinews.com` — overview + API health (`AdminDashboardPanel`).
-- Ingest (optional): `POST /api/v1/ingest` with `X-Ingest-Key` when `INGEST_API_KEY` is set — expect **202** + `job_id` (Celery queue or inline background pull). On Vercel production, daily cron **`GET /api/cron/ingest`** requires server **`CRON_SECRET`** and **`INGEST_API_KEY`** (see **`docs/SUPABASE_HOSTED.md`**).
+- Ingest: Celery **beat** should enqueue automatic pulls (default **2h** — see **`docs/LAUNCH_INGEST.md`**). Manual: `POST /api/v1/ingest` with `X-Ingest-Key` — expect **202** + `job_id`. Vercel daily cron **`GET /api/cron/ingest`** needs **`CRON_SECRET`** + **`INGEST_API_KEY`** (backup — **`docs/SUPABASE_HOSTED.md`**).
 
 ## Deploy order by change type
 

@@ -3,7 +3,7 @@ import type { Story } from "@/lib/demo-data";
 import { hasBengaliScript } from "@/lib/mixed-script-text";
 
 /**
- * Sample cluster on the home feed so the buried sentence is visible
+ * Sample cluster linked from Pro home banners so the buried sentence is visible
  * before a live excerpt contains one.
  */
 export const WALKBACK_PREVIEW_SLUG = "walkback-line-preview";

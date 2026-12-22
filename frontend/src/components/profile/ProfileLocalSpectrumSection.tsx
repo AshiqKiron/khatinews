@@ -1,5 +1,6 @@
 import { FactualityDistributionSection } from "@/components/profile/FactualityDistributionSection";
 import { ProfileOwnershipPanel } from "@/components/profile/ProfileOwnershipPanel";
+import { YouVsPressThisWeek } from "@/components/profile/YouVsPressThisWeek";
 import type { LocalSpectrumStats, MediaOwnershipBreakdown } from "@/lib/reading-history";
 
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
   ownershipBreakdown: MediaOwnershipBreakdown;
   articleClicksEnabled: boolean;
   historyVersion: number;
+  /** False when the chart grid already shows `NewsOwnershipBreakdown`. */
+  showOwnership?: boolean;
 };
 
 function LocalSpectrumBar({ stats }: { stats: LocalSpectrumStats }) {
@@ -88,6 +91,7 @@ export function ProfileLocalSpectrumSection({
   ownershipBreakdown,
   articleClicksEnabled,
   historyVersion,
+  showOwnership = true,
 }: Props) {
   const bullets = spectrumBullets(stats);
   const storyLabel = stats.storyCount === 1 ? "Story" : "Stories";
@@ -113,7 +117,14 @@ export function ProfileLocalSpectrumSection({
         </p>
       </div>
 
-      <LocalSpectrumBar stats={stats} />
+      <div className="space-y-2">
+        {stats.storyCount > 0 ? (
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">You</p>
+        ) : null}
+        <LocalSpectrumBar stats={stats} />
+      </div>
+
+      <YouVsPressThisWeek you={stats} historyVersion={historyVersion} />
 
       {bullets.length > 0 ? (
         <ul className="space-y-1.5 text-sm text-zinc-700 dark:text-zinc-300">
@@ -128,13 +139,15 @@ export function ProfileLocalSpectrumSection({
         </ul>
       ) : null}
 
-      <div className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
-        <ProfileOwnershipPanel
-          breakdown={ownershipBreakdown}
-          articleClicksEnabled={articleClicksEnabled}
-          variant="inline"
-        />
-      </div>
+      {showOwnership ? (
+        <div className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
+          <ProfileOwnershipPanel
+            breakdown={ownershipBreakdown}
+            articleClicksEnabled={articleClicksEnabled}
+            variant="inline"
+          />
+        </div>
+      ) : null}
 
       <div className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
         <FactualityDistributionSection

@@ -95,6 +95,7 @@ const MAIN_SITE_PREFIXES = [
   "/story",
   "/blindspot",
   "/pro",
+  "/echo-chamber",
   "/offline",
   "/auth",
 ];

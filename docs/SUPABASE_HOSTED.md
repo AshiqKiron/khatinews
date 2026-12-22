@@ -56,7 +56,7 @@ Point `backend/.env` at the Supabase **transaction pooler** (`DATABASE_POOLER_UR
 
 Free-tier Supabase projects can pause after a week without activity. **Automatic RSS ingest once per day** touches Postgres and avoids that email.
 
-1. **Production (Vercel + hosted API)** — `frontend/vercel.json` schedules **`GET /api/cron/ingest`** daily (~midnight Bangladesh, `0 18 * * *` UTC). In the Vercel project, set server env: **`CRON_SECRET`** (random string) and **`INGEST_API_KEY`** (must match the backend), plus **`API_URL`** pointing at your FastAPI origin.
-2. **Docker / always-on workers** — `npm run stack:up:supabase` with the **beat** service and `INGEST_SCHEDULER_ENABLED=true`. Default interval is **24 hours** (`ingest_interval_minutes` = 1440 in `app_settings`; change in admin → RSS ingest → pull frequency).
+1. **Production (recommended)** — Always-on API + **Redis + Celery worker + beat** (`npm run stack:up:supabase` or your host equivalent). Set `INGEST_SCHEDULER_ENABLED=true` on **beat**. Default schedule is **every 2 hours** (`ingest_interval_minutes` = 120; admin → RSS ingest can set 15m–24h). Full checklist: **`docs/LAUNCH_INGEST.md`**.
+2. **Backup (Vercel + hosted API)** — `frontend/vercel.json` schedules **`GET /api/cron/ingest`** daily (~midnight Bangladesh, `0 18 * * *` UTC). On Vercel: **`CRON_SECRET`**, **`INGEST_API_KEY`** (matches backend), **`API_URL`**. Use this even when beat is primary so a missed tick still pulls once per day and the project stays active on free tier.
 
-After deploy, confirm in admin **Recent ingest runs** that an automatic or cron-triggered pull completes at least once per day.
+After deploy, confirm in admin **Recent ingest runs** that **automatic** (beat) runs appear on schedule and at least one **cron** run per day when Vercel cron is enabled.

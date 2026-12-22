@@ -227,8 +227,13 @@ async def resolve_rate_limit_tier(authorization: str | None) -> tuple[RateLimitT
     return "auth", f"user:{user_id}"
 
 
-def limits_for_route(path: str, tier: RateLimitTier) -> tuple[int, int]:
+def limits_for_route(path: str, tier: RateLimitTier, method: str = "GET") -> tuple[int, int]:
     """Return (limit, window_seconds) for a path and tier."""
+    verb = method.upper()
+    # Job status polling (admin UI ~every 2s) must not share POST /ingest's hourly cap.
+    if verb == "GET" and path.startswith("/api/v1/ingest/jobs"):
+        return settings.rate_limit_default_per_minute, 60
+
     if path.startswith("/api/v1/verify"):
         if tier == "pro":
             return settings.rate_limit_verify_pro_per_hour, 3600
@@ -248,6 +253,7 @@ def limits_for_route(path: str, tier: RateLimitTier) -> tuple[int, int]:
 async def check_rate_limit(
     *,
     path: str,
+    method: str,
     tier: RateLimitTier,
     identity_key: str,
     forwarded_for: str | None,
@@ -256,7 +262,7 @@ async def check_rate_limit(
     if not settings.rate_limit_enabled:
         return RateLimitResult(allowed=True, limit=0, remaining=0, reset_epoch=0)
 
-    limit, window = limits_for_route(path, tier)
+    limit, window = limits_for_route(path, tier, method)
     ip = _client_ip(forwarded_for, direct_host)
     key = f"{path}:{tier}:{identity_key}:{ip}"
     return await _redis_incr(key, window, limit)

@@ -79,25 +79,6 @@ function PeopleList({ rows }: { rows: MostReadPeopleRow[] }) {
   );
 }
 
-function TopicsPeopleIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      aria-hidden
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"
-      />
-    </svg>
-  );
-}
-
 export function MostReadTopicsPeopleSection({
   demo,
   historyVersion = 0,
@@ -119,28 +100,14 @@ export function MostReadTopicsPeopleSection({
   }, [demo, historyVersion, includeArticleClicks]);
 
   return (
-    <section
-      className="profile-panel 2xl:col-span-2"
-      aria-label="Most read topics and people"
-    >
-      <div className="profile-panel__header flex items-center gap-2.5 px-4 py-3">
-        <TopicsPeopleIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
-        <div>
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
-            Most read topics &amp; people
-          </h2>
-          <p className="font-bengali text-xs text-zinc-500">সবচেয়ে বেশি পড়া বিষয় ও ব্যক্তি</p>
-        </div>
-      </div>
+    <section className="profile-panel 2xl:col-span-2" aria-label="বেশি পড়া বিষয় ও যাদের নিয়ে পড়েছেন">
       <div className="grid gap-8 px-4 py-5 md:grid-cols-2">
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Most read subjects</h3>
-          <p className="font-bengali text-xs text-zinc-500">বেশি পড়া বিষয়</p>
+        <div>
+          <p className="mb-3 font-bengali text-xs text-zinc-500">বেশি পড়া বিষয়</p>
           <SubjectList rows={subjects} />
         </div>
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">People you read about</h3>
-          <p className="font-bengali text-xs text-zinc-500">যাদের নিয়ে পড়েছেন</p>
+        <div>
+          <p className="mb-3 font-bengali text-xs text-zinc-500">যাদের নিয়ে পড়েছেন</p>
           <PeopleList rows={people} />
         </div>
       </div>

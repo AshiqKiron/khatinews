@@ -27,8 +27,10 @@ const SUPABASE_SESSION_PATH_PREFIXES = [
   "/search",
   "/sign-in",
   "/sign-up",
+  "/pro",
   "/auth",
   "/api/auth",
+  "/api/referrals",
 ];
 
 function requestHost(request: NextRequest): string {

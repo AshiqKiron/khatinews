@@ -17,10 +17,11 @@ khatinews.com uses **one Supabase Postgres** for **auth**, **Pro**, user activit
   - `20251112031500_subscription_plan_day_pass.sql` — adds `subscription_plan` value **`day`** (24-hour Pro pass; checkout still service-role)
   - `20251112190000_user_story_activity.sql` — `story_follows`, `story_read_events`, `article_click_events` (synced from PWA when signed in)
   - `20251201120000_lock_news_tables_postgrest.sql` — RLS + revoke on news/ops tables (`articles`, `clusters`, …) so anon key cannot read/write via PostgREST (FastAPI pooler only)
-  - `20251208120000_lock_news_tables_postgrest.sql` — same lock for every later public table that is not on the **`keep_tables`** allowlist (`feed_pull_cache`, `ingest_runs`, …; billing/user tables including **`promo_codes`** stay out of the revoke loop). API boot applies the same pattern in **`014_lock_client_roles.sql`**
+  - `20251208120000_lock_news_tables_postgrest.sql` — same lock for every later public table that is not on the **`keep_tables`** allowlist (`feed_pull_cache`, `ingest_runs`, …; billing/user tables including **`promo_codes`**, **`referrals`**, **`referral_grants`** stay out of the revoke loop). API boot applies the same pattern in **`014_lock_client_roles.sql`**
   - `20251215103000_billing_checkout_reference.sql` — unique **`payment_transactions.checkout_reference`** for PayEurasia `payment.reference`
   - `20251215120000_promo_codes.sql` — **`promo_codes`**, **`promo_code_redemptions`** (service-role writes; users SELECT own redemptions)
   - `20251216140000_promo_codes_service_role_grants.sql` — **`GRANT ALL`** on promo tables to **`service_role`** (needed after default-privilege revokes; anon/authenticated stay revoked)
+  - `20251223000000_referrals.sql` — **`referrals`**, **`referral_grants`**, **`try_record_referral_grant`** (1 month of Pro per claim, 12-month cap; hashed invite tokens; service-role only)
 - **Hosted project**: [dashboard](https://supabase.com/dashboard/project/xbadshfnetqzpvdavaef) — project ref `xbadshfnetqzpvdavaef` (`supabase link --project-ref xbadshfnetqzpvdavaef`)
 - Frontend types: `frontend/src/lib/database.types.ts` — **keep in sync** when migrations change
 
@@ -48,6 +49,8 @@ npx supabase gen types typescript --local > frontend/src/lib/database.types.ts
 | `public.payment_transactions` | PayEurasia (default `provider`) charges linked to `subscription_id`; optional **`checkout_reference`**; `metadata` jsonb |
 | `public.promo_codes` | Admin-managed discount codes (`percent_off`, plan allowlist, redemption caps) |
 | `public.promo_code_redemptions` | One row per user per code; ties to checkout / payment when applied |
+| `public.referrals` | Free Pro invites (`pending` / `accepted` / `expired`); hashed token; one open invite per referrer+email |
+| `public.referral_grants` | Ledger of free Pro months from referrals (max 12 per user via **`try_record_referral_grant`**) |
 | `public.saved_dossiers` | Per-user research notes + source URLs (full CRUD for owner) |
 | `public.custom_alerts` | Per-user saved search/alert queries (full CRUD for owner) |
 | `public.story_follows` | Pro story follows (`cluster_slug`); client upsert via `story-activity-sync.ts` |
@@ -58,7 +61,7 @@ npx supabase gen types typescript --local > frontend/src/lib/database.types.ts
 
 - RLS enabled on all public tables above
 - **Profiles**: users SELECT/UPDATE own row
-- **Subscriptions / payment agreements / payments / promo codes**: users SELECT own rows only (promo: codes are not client-readable except via server validate route); **no client INSERT/UPDATE/DELETE** on billing tables (explicit deny policies in hardening migration) — writes for **service role** only (checkout + webhook + admin promo CRUD)
+- **Subscriptions / payment agreements / payments / promo codes / referrals**: users SELECT own rows only (promo and referral tables are not client-readable); **no client INSERT/UPDATE/DELETE** on billing/referral tables — writes for **service role** only (checkout + webhook + admin promo CRUD + **`/api/referrals`**)
 - **Dossiers / alerts**: users full CRUD on own rows (`auth.uid() = user_id`)
 - **Story activity** (`20251112190000_user_story_activity.sql`): **`story_follows`** — users SELECT/INSERT/DELETE own rows; **`story_read_events`** / **`article_click_events`** — users SELECT/INSERT own rows (append-only from client)
 - Never use `NEXT_PUBLIC_SUPABASE_ANON_KEY` for subscription writes or admin bootstrap; use server routes with `SUPABASE_SERVICE_ROLE_KEY`
@@ -72,6 +75,7 @@ npx supabase gen types typescript --local > frontend/src/lib/database.types.ts
 - **Pro entitlements**: server `getProAccessState()` in `subscription-access.ts` SELECTs own `subscriptions` row (RLS); `subscription-entitlement.ts` implements `isActiveProSubscription`; type helper `SubscriptionEntitlementRow` in `database.types.ts`. Override locally with `NEXT_PUBLIC_MOCK_PRO=true`
 - **Story activity sync** (browser, anon key + session): `lib/story-activity-sync.ts` — fire-and-forget upsert/delete on **`story_follows`**, insert on **`story_read_events`** / **`article_click_events`**; **`components/StoryActivityHydrator.tsx`** in root **`layout.tsx`** merges server follows into **`followed-stories.ts`** localStorage on sign-in
 - Pricing/feature copy stays in `subscription-plans.ts` and `subscription-features.ts` (not in DB). **Checkout**: `lib/billing/create-checkout.ts` + `lib/billing/fulfill-payment.ts` (service role) — never expose PayEurasia secrets to the browser
+- **Referrals**: service-role writes via **`lib/referrals/*`** and **`/api/referrals`**; **`try_record_referral_grant`** caps free Pro months at 12; keep **`referrals`** / **`referral_grants`** on **`keep_tables`** so **`014_lock_client_roles.sql`** does not revoke **`service_role`**
 
 ## Migrations conventions
 

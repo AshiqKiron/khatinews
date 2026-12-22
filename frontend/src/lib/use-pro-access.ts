@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 import { setSessionProAccess } from "@/lib/pro-session";
 
+const MOCK_PRO = process.env.NEXT_PUBLIC_MOCK_PRO === "true";
+
 export type ClientProAccess = {
   isPro: boolean;
   registered: boolean;
@@ -12,11 +14,15 @@ export type ClientProAccess = {
 
 /** Session Pro flag for client components. Free and signed-out readers stay `isPro: false`. */
 export function useProAccess(): ClientProAccess {
-  const [isPro, setIsPro] = useState(false);
+  const [isPro, setIsPro] = useState(MOCK_PRO);
   const [registered, setRegistered] = useState(false);
-  const [proKnown, setProKnown] = useState(false);
+  const [proKnown, setProKnown] = useState(MOCK_PRO);
 
   useEffect(() => {
+    if (MOCK_PRO) {
+      setSessionProAccess(true);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {

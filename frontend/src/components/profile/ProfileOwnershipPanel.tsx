@@ -3,6 +3,9 @@ import { ProfileHorizontalBars } from "@/components/profile/ProfileHorizontalBar
 import type { MediaOwnershipBreakdown } from "@/lib/reading-history";
 import { topKnownMediaOwnerRow } from "@/lib/reading-history";
 
+const OWNERSHIP_PANEL_TITLE_BN =
+  "আপনি যে বাংলাদেশি পত্রিকা থেকে পড়েন তার মালিকানা";
+
 type Props = {
   breakdown: MediaOwnershipBreakdown;
   /** When false, headline + bars still show from story opens; article-click hint omitted. */
@@ -83,10 +86,12 @@ export function ProfileOwnershipPanel({
 
   if (variant === "inline") {
     return (
-      <section className="space-y-3" aria-label="Ownership">
+      <section className="space-y-3" aria-label={OWNERSHIP_PANEL_TITLE_BN}>
         <div className="flex items-center gap-2">
-          <BuildingIcon className="h-4 w-4 text-zinc-700 dark:text-zinc-200" />
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Ownership</h3>
+          <BuildingIcon className="h-4 w-4 shrink-0 text-zinc-700 dark:text-zinc-200" />
+          <h3 className="font-bengali text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
+            {OWNERSHIP_PANEL_TITLE_BN}
+          </h3>
         </div>
         <div>{body}</div>
       </section>
@@ -94,15 +99,12 @@ export function ProfileOwnershipPanel({
   }
 
   return (
-    <section className="profile-panel" aria-label="Ownership">
+    <section className="profile-panel" aria-label={OWNERSHIP_PANEL_TITLE_BN}>
       <div className="profile-panel__header flex items-center gap-2.5 px-4 py-3">
-        <BuildingIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
-        <div>
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Ownership</h2>
-          <p className="font-bengali text-xs text-zinc-500 dark:text-zinc-400">
-            আপনি যে বাংলাদেশি আউটলেট পড়েন তার মালিকানা
-          </p>
-        </div>
+        <BuildingIcon className="h-5 w-5 shrink-0 text-zinc-800 dark:text-zinc-100" />
+        <h2 className="font-bengali text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
+          {OWNERSHIP_PANEL_TITLE_BN}
+        </h2>
       </div>
       <div className="px-4 py-5">{body}</div>
     </section>

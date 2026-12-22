@@ -195,6 +195,17 @@ export function mediaOwnershipFromLinks(
   };
 }
 
+/** URL for a known owner or parent group name (profile echo chamber share cards). */
+export function lookupMediaGroupUrl(groupName: string): string | null {
+  const key = normalizeSourceName(groupName);
+  if (!key) return null;
+  for (const row of OWNERSHIP_LOOKUP.values()) {
+    if (normalizeSourceName(row.owner.name) === key) return row.owner.url;
+    if (row.parent && normalizeSourceName(row.parent.name) === key) return row.parent.url;
+  }
+  return null;
+}
+
 /** Returns ownership metadata for a known outlet name, or null for custom/unknown feeds. */
 export function lookupMediaOwnership(sourceName: string): MediaOwnership | null {
   const key = normalizeSourceName(sourceName);

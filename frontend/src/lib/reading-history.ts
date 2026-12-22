@@ -15,9 +15,19 @@ import {
   type StoryTopicId,
   topicIdForStory,
 } from "@/lib/story-topics";
-import { readTrackArticleClicksEnabled } from "@/lib/track-article-clicks-pref";
+import { isArticleClickTrackingActive } from "@/lib/track-article-clicks-pref";
 import { syncArticleClickToServer, syncStoryReadToServer } from "@/lib/story-activity-sync";
-import type { Story } from "@/lib/demo-data";
+import type { Story, StoryArticle } from "@/lib/demo-data";
+import {
+  detectQuietHeadlineEdits,
+  digestFromEditRecords,
+  mergeQuietHeadlineEditRecords,
+  QUIET_HEADLINE_EDITS_PREVIEW_SLUG,
+  snapshotsFromArticles,
+  type HeadlineSnapshot,
+  type QuietHeadlineEditRecord,
+  type QuietHeadlineEditsDigest,
+} from "@/lib/quiet-headline-edits";
 
 const STORAGE_KEY = "shorup_reading_history_v1";
 const MAX_STORY_READS = 200;
@@ -40,6 +50,12 @@ export type StoryReadEntry = {
   biasScore: number | null;
   perspective: Perspective;
   readAt: string;
+  /** First time this device opened the story. Later visits keep this stamp. */
+  firstOpenedAt?: string;
+  /** Headlines at first open; never overwritten. */
+  headlineSnapshots?: HeadlineSnapshot[];
+  /** Desks that rewrote a headline after {@link firstOpenedAt}. */
+  quietHeadlineEdits?: QuietHeadlineEditRecord[];
   /** Home topic chip id when recorded from story detail. */
   topicId?: ReadingTopicId;
   /** Outlets in the cluster when the story was opened (for profile ownership). */
@@ -133,6 +149,56 @@ export function readReadingHistory(): ReadingHistory {
   return readRaw();
 }
 
+function withQuietHeadlineTracking(
+  slug: string,
+  previous: StoryReadEntry | undefined,
+  articles: StoryArticle[] | undefined,
+  nowIso: string,
+): Pick<StoryReadEntry, "firstOpenedAt" | "headlineSnapshots" | "quietHeadlineEdits"> {
+  if (!articles?.length) {
+    return {
+      ...(previous?.firstOpenedAt ? { firstOpenedAt: previous.firstOpenedAt } : {}),
+      ...(previous?.headlineSnapshots?.length
+        ? { headlineSnapshots: previous.headlineSnapshots }
+        : {}),
+      ...(previous?.quietHeadlineEdits?.length
+        ? { quietHeadlineEdits: previous.quietHeadlineEdits }
+        : {}),
+    };
+  }
+
+  const seedPreview =
+    !previous?.headlineSnapshots?.length && slug === QUIET_HEADLINE_EDITS_PREVIEW_SLUG;
+  const firstOpenedAt =
+    previous?.firstOpenedAt ??
+    (seedPreview
+      ? articles
+          .map((article) => article.originalSeenAt)
+          .filter((value): value is string => Boolean(value))
+          .sort()[0] ?? nowIso
+      : nowIso);
+  const headlineSnapshots = previous?.headlineSnapshots?.length
+    ? previous.headlineSnapshots
+    : snapshotsFromArticles(articles, { preferOriginal: seedPreview });
+
+  const detected = detectQuietHeadlineEdits({
+    snapshots: headlineSnapshots,
+    articles,
+    firstOpenedAt,
+    nowIso,
+  });
+  const quietHeadlineEdits = mergeQuietHeadlineEditRecords(
+    previous?.quietHeadlineEdits ?? [],
+    detected,
+  );
+
+  return {
+    firstOpenedAt,
+    ...(headlineSnapshots.length ? { headlineSnapshots } : {}),
+    ...(quietHeadlineEdits.length ? { quietHeadlineEdits } : {}),
+  };
+}
+
 export function recordStoryRead(input: {
   slug: string;
   titleBn: string;
@@ -142,6 +208,7 @@ export function recordStoryRead(input: {
   sourceNames?: string[];
   isBlindspot?: boolean;
   blindspotPerspective?: BlindspotAxisPerspective;
+  articles?: StoryArticle[];
 }): void {
   const history = readRaw();
   const perspective = input.perspective ?? biasScoreToPerspective(input.biasScore);
@@ -149,12 +216,16 @@ export function recordStoryRead(input: {
     ?.map((name) => name.trim())
     .filter((name) => name.length > 0);
   const uniqueSources = sourceNames?.length ? [...new Set(sourceNames)] : undefined;
+  const previous = history.storyReads.find((row) => row.slug === input.slug);
+  const nowIso = new Date().toISOString();
+  const quiet = withQuietHeadlineTracking(input.slug, previous, input.articles, nowIso);
   const entry: StoryReadEntry = {
     slug: input.slug,
     titleBn: input.titleBn,
     biasScore: input.biasScore,
     perspective,
-    readAt: new Date().toISOString(),
+    readAt: nowIso,
+    ...quiet,
     ...(input.topicId ? { topicId: input.topicId } : {}),
     ...(uniqueSources?.length ? { sourceNames: uniqueSources } : {}),
     ...(input.isBlindspot && input.blindspotPerspective
@@ -168,6 +239,55 @@ export function recordStoryRead(input: {
   syncStoryReadToServer(input.slug);
 }
 
+function quietTrackingEquals(
+  left: Pick<StoryReadEntry, "headlineSnapshots" | "quietHeadlineEdits" | "firstOpenedAt">,
+  right: Pick<StoryReadEntry, "headlineSnapshots" | "quietHeadlineEdits" | "firstOpenedAt">,
+): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** Compare cached/feed headlines to first-open snapshots and persist any new quiet edits. */
+export function applyQuietHeadlineEditsFromStories(stories: Story[]): void {
+  if (!stories.length) return;
+  const history = readRaw();
+  if (history.storyReads.length === 0) return;
+
+  const bySlug = new Map(stories.map((story) => [story.slug, story]));
+  const nowIso = new Date().toISOString();
+  let changed = false;
+  const storyReads = history.storyReads.map((row) => {
+    const story = bySlug.get(row.slug);
+    if (!story?.articles.length) return row;
+    const nextQuiet = withQuietHeadlineTracking(row.slug, row, story.articles, nowIso);
+    if (quietTrackingEquals(row, nextQuiet)) return row;
+    changed = true;
+    return { ...row, ...nextQuiet };
+  });
+
+  if (!changed) return;
+  writeRaw({ ...history, storyReads });
+  notifyReadingHistoryChanged();
+}
+
+export function readQuietHeadlineEditsForSlug(slug: string): QuietHeadlineEditRecord[] {
+  return readRaw().storyReads.find((row) => row.slug === slug)?.quietHeadlineEdits ?? [];
+}
+
+export function computeQuietHeadlineEditsDigest(
+  history: ReadingHistory = readRaw(),
+  now: Date = new Date(),
+): QuietHeadlineEditsDigest {
+  return digestFromEditRecords(
+    history.storyReads.map((row) => ({
+      slug: row.slug,
+      readAt: row.readAt,
+      firstOpenedAt: row.firstOpenedAt,
+      edits: row.quietHeadlineEdits ?? [],
+    })),
+    now,
+  );
+}
+
 export function recordArticleClick(input: {
   storySlug: string;
   url: string;
@@ -176,9 +296,7 @@ export function recordArticleClick(input: {
   perspective: Perspective;
   biasScore?: number | null;
 }): void {
-  // Opt-in is only writable from profile when Pro is known; no sessionHasProAccess() —
-  // that flag loads async and dropped clicks before /api/me/pro resolved.
-  if (!readTrackArticleClicksEnabled()) return;
+  if (!isArticleClickTrackingActive()) return;
 
   const history = readRaw();
   const entry: ArticleClickEntry = {
@@ -223,7 +341,7 @@ export function computeMyNewsBiasStats(
   history: ReadingHistory,
   options?: { includeArticleClicks?: boolean },
 ): MyNewsBiasStats {
-  const includeArticles = options?.includeArticleClicks ?? readTrackArticleClicksEnabled();
+  const includeArticles = options?.includeArticleClicks ?? isArticleClickTrackingActive();
   const storyCount = history.storyReads.length;
   const articleCount = includeArticles ? history.articleClicks.length : 0;
 
@@ -416,7 +534,7 @@ export function computeStoriesReadChart(
   };
 }
 
-/** Demo activity spike at the end of the range (profile “Demo Data” tab). */
+/** Sample activity spike at the end of the range (profile My News Bias charts). */
 export function demoStoriesReadChart(
   range: StoriesReadRange,
   now: Date = new Date(),
@@ -486,6 +604,31 @@ function sourceNameForClick(entry: ArticleClickEntry): string | null {
   return resolveSourceById(entry.sourceId)?.name ?? null;
 }
 
+/** Unique outlet names from story opens (and outbound clicks when included). */
+export function uniqueSourceNamesFromHistory(
+  history: ReadingHistory,
+  options?: { includeArticleClicks?: boolean },
+): string[] {
+  const includeArticles = options?.includeArticleClicks ?? isArticleClickTrackingActive();
+  const seen = new Set<string>();
+
+  for (const read of history.storyReads) {
+    for (const rawName of read.sourceNames ?? []) {
+      const sourceName = rawName.trim();
+      if (sourceName) seen.add(sourceName);
+    }
+  }
+
+  if (includeArticles) {
+    for (const click of history.articleClicks) {
+      const sourceName = sourceNameForClick(click);
+      if (sourceName) seen.add(sourceName);
+    }
+  }
+
+  return [...seen];
+}
+
 function addSourceToOwnershipCounts(
   counts: Map<string, { label: string; url: string | null; count: number }>,
   seenSources: Set<string>,
@@ -506,7 +649,7 @@ export function computeMediaOwnershipBreakdown(
   history: ReadingHistory,
   options?: { includeArticleClicks?: boolean },
 ): MediaOwnershipBreakdown {
-  const includeArticles = options?.includeArticleClicks ?? readTrackArticleClicksEnabled();
+  const includeArticles = options?.includeArticleClicks ?? isArticleClickTrackingActive();
 
   const counts = new Map<string, { label: string; url: string | null; count: number }>();
   const seenSources = new Set<string>();
@@ -577,7 +720,7 @@ export function computeFactualityDistribution(
   history: ReadingHistory,
   options?: { includeArticleClicks?: boolean },
 ): FactualityDistribution {
-  const includeArticles = options?.includeArticleClicks ?? readTrackArticleClicksEnabled();
+  const includeArticles = options?.includeArticleClicks ?? isArticleClickTrackingActive();
   const counts = new Map<FactualityTier, number>();
   const seenSources = new Set<string>();
 
@@ -647,7 +790,7 @@ export function computeTopicReadingBreakdown(history: ReadingHistory): TopicRead
   return { totalStories, rows };
 }
 
-/** Demo slice for profile “Demo Data” tab. */
+/** Sample slice for profile My News Bias ownership when illustrating the dashboard. */
 export function demoMediaOwnershipBreakdown(): MediaOwnershipBreakdown {
   return {
     totalTracked: 4,

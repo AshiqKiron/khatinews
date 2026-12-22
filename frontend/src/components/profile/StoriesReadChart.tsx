@@ -86,7 +86,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
       <div className="profile-panel__header flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-2.5">
           <StoriesIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
-          <h2 className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50">পড়া খবর</h2>
+          <h2 className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50">খবর পড়েছেন</h2>
         </div>
         <div
           className="inline-flex overflow-hidden rounded-md border border-zinc-300 text-xs font-medium dark:border-zinc-600"

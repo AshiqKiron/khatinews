@@ -40,6 +40,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         result = await check_rate_limit(
             path=path,
+            method=request.method,
             tier=tier,
             identity_key=identity,
             forwarded_for=request.headers.get("X-Forwarded-For"),

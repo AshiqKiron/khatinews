@@ -159,7 +159,7 @@ export default function AboutPage() {
                 {formatPlanPriceSuffix(monthlyPlan.interval)}
               </span>
             </p>
-            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">Follow, vault, first headline</p>
+            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">Follow, vault, quiet headline edits</p>
             <Link
               href="/pro/checkout?plan=monthly"
               className="pro-cta mt-4 w-full rounded-lg px-3 py-2.5 text-center text-sm font-medium"

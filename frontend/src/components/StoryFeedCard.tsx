@@ -2,6 +2,10 @@ import Link from "next/link";
 
 import { ArticleImage } from "@/components/ArticleImage";
 import { headlineEdits } from "@/lib/first-headline";
+import {
+  quietHeadlineEditCardTeaserBn,
+  quietHeadlineEditCardTeaserEn,
+} from "@/lib/quiet-headline-edits";
 import { BlindspotBanner } from "@/components/BlindspotBanner";
 import { resolveStoryLeadImageUrl } from "@/lib/article-image-url";
 import { type BlindspotAxisPerspective } from "@/lib/blindspot";
@@ -58,7 +62,7 @@ export function StoryFeedCard({
   const isHome = variant === "home";
   const sourceCount = story.articles.length;
   const subtitle = storySubtitle(story.title, story.titleBn);
-  const firstEdit = headlineEdits(story.articles)[0];
+  const quietEditCount = headlineEdits(story.articles).length;
   const walkback = walkbackForStory(story);
   const removedLine = latestRemovalLineEn(story.articles);
 
@@ -88,6 +92,12 @@ export function StoryFeedCard({
               <span className="font-bengali">সরিয়ে নেওয়া</span> · {removedLine}
             </p>
           ) : null}
+          {quietEditCount > 0 ? (
+            <p className="text-xs font-medium text-rose-800 dark:text-rose-100">
+              <span className="font-bengali">{quietHeadlineEditCardTeaserBn(quietEditCount)}</span>
+              <span> · {quietHeadlineEditCardTeaserEn(quietEditCount)}</span>
+            </p>
+          ) : null}
           {walkback ? (
             <WalkbackPin sentence={walkback.sentence} sourceName={null} compact />
           ) : null}
@@ -99,17 +109,6 @@ export function StoryFeedCard({
               {story.titleBn}
             </Link>
           </h2>
-          {showFollow ? (
-            <StoryFollowButton
-              slug={story.slug}
-              titleBn={story.titleBn}
-              isPro={isPro}
-              proKnown={proKnown}
-              followed={followed}
-              onToggleFollow={onToggleFollow!}
-              compact
-            />
-          ) : null}
           <div className="mt-auto pt-3">
             <SpectrumBar story={story} variant="labeled" className="w-full" />
           </div>
@@ -164,23 +163,14 @@ export function StoryFeedCard({
           {story.titleBn}
         </Link>
       </h2>
-      {firstEdit ? (
-        <div className="mt-2 rounded-lg border border-rose-300/70 bg-rose-50 px-2.5 py-2 dark:border-rose-400/25 dark:bg-rose-500/10">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-800 dark:text-rose-200">
-            <span className="font-bengali normal-case tracking-normal">প্রথম শিরোনাম</span>
-            {firstEdit.clock ? <span className="font-bengali normal-case"> · {firstEdit.clock.bn}</span> : null}
-            <span className="font-bengali normal-case">
-              {" "}
-              · {firstEdit.correctionNoted ? "সংশোধনী আছে" : "সংশোধনী নেই"}
-            </span>
-          </p>
-          <p className="story-title-bn mt-1 line-clamp-2 text-sm leading-snug text-rose-950 dark:text-rose-50">
-            {firstEdit.originalHeadline}
-          </p>
-          <p className="story-title-bn line-clamp-2 text-sm leading-snug text-zinc-600 dark:text-zinc-400">
-            {firstEdit.currentHeadline}
-          </p>
-        </div>
+      {quietEditCount > 0 ? (
+        <p className="mt-2 text-sm font-medium leading-snug text-rose-800 dark:text-rose-100">
+          <span className="font-bengali font-semibold">{quietHeadlineEditCardTeaserBn(quietEditCount)}</span>
+          <span className="text-rose-900/80 dark:text-rose-100/75">
+            {" "}
+            · {quietHeadlineEditCardTeaserEn(quietEditCount)}
+          </span>
+        </p>
       ) : null}
       {subtitle ? (
         <p className="mt-1 line-clamp-1 text-sm text-zinc-500">{subtitle}</p>

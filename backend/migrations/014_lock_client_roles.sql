@@ -20,7 +20,9 @@ DECLARE
     'story_read_events',
     'article_click_events',
     'promo_codes',
-    'promo_code_redemptions'
+    'promo_code_redemptions',
+    'referrals',
+    'referral_grants'
   ];
 BEGIN
   FOR tbl IN

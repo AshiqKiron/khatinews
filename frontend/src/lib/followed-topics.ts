@@ -52,5 +52,5 @@ export function toggleTopicFollowed(topicId: FollowableTopicId): FollowableTopic
   return setTopicFollowed(topicId, !isTopicFollowed(topicId));
 }
 
-/** Demo tab on profile — illustrative follows, not persisted. */
+/** Profile My News Bias — illustrative follows, not persisted. */
 export const DEMO_FOLLOWED_TOPIC_IDS: FollowableTopicId[] = ["politics", "economy"];

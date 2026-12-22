@@ -29,6 +29,9 @@ type Props = {
   proKnown: boolean;
 };
 
+const PROFILE_FOLLOW_TOPIC_OPTIONS = HOME_STORY_TOPICS.slice(0, 5);
+const PROFILE_FOLLOW_PEOPLE_OPTIONS = BD_FOLLOW_PEOPLE.slice(0, 5);
+
 function followChipClass(following: boolean) {
   return following
     ? "border-accent/40 bg-accent/15 text-accent dark:border-white/30 dark:bg-white/10 dark:text-neutral-50"
@@ -136,132 +139,125 @@ export function ProfileFollowSection({ demo, isPro, proKnown }: Props) {
 
   return (
     <>
-      <section className="profile-panel space-y-6" aria-labelledby="profile-following-heading">
+      <section
+        className="profile-panel 2xl:col-span-2"
+        aria-labelledby="profile-following-heading"
+      >
         <div className="profile-panel__header px-4 py-3">
-          <h2 id="profile-following-heading" className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50">
-            টপিক ও ব্যক্তি ফলো
+          <h2
+            id="profile-following-heading"
+            className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50"
+          >
+            ফলো করা খবর
           </h2>
-          <p className="font-bengali text-xs text-zinc-500">Pro-তে অ্যালার্ট (শীঘ্রই) · এই ডিভাইসে পরিচালনা</p>
         </div>
+        {storyLabels.length > 0 ? (
+          <ul className="divide-y divide-zinc-200 px-4 pb-5 dark:divide-zinc-800">
+            {storyLabels.map((row) => (
+              <li key={row.slug} className="flex items-center gap-3 py-2.5 first:pt-0">
+                <Link
+                  href={storyPath(row.slug)}
+                  className="min-w-0 flex-1 font-bengali text-sm text-zinc-900 hover:text-accent dark:text-zinc-100"
+                >
+                  {row.titleBn}
+                </Link>
+                {!demo ? (
+                  <FollowToggleButton
+                    following
+                    disabled={!proKnown}
+                    labelFollow="ফলো"
+                    labelFollowing="আনফলো"
+                    onClick={() => onToggleStory(row.slug)}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
 
-        <div className="space-y-5 px-4 pb-5">
-          <div className="space-y-3">
-            <div>
-              <h3 className="font-bengali text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                ফলো করা খবর (ক্লাস্টার)
-              </h3>
-            </div>
-            {storyLabels.length === 0 ? (
-              <p className="font-bengali text-sm text-zinc-500">
-                Pro থাকলে হোম বা স্টোরি পেজে <span className="text-zinc-400">ফলো</span> চাপুন।
-              </p>
-            ) : (
-              <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-                {storyLabels.map((row) => (
-                  <li key={row.slug} className="flex items-center gap-3 px-3 py-2.5">
-                    <Link
-                      href={storyPath(row.slug)}
-                      className="min-w-0 flex-1 font-bengali text-sm text-zinc-900 hover:text-accent dark:text-zinc-100"
-                    >
-                      {row.titleBn}
-                    </Link>
-                    {!demo ? (
-                      <FollowToggleButton
-                        following
-                        disabled={!proKnown}
-                        labelFollow="ফলো"
-                        labelFollowing="আনফলো"
-                        onClick={() => onToggleStory(row.slug)}
-                      />
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <h3 className="font-bengali text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                টপিক · হোম ফিড বিভাগ
-              </h3>
-            </div>
-            <ul className="space-y-2">
-              {HOME_STORY_TOPICS.map((topic) => {
-                const following = followedTopicIds.includes(topic.id);
-                return (
-                  <li
-                    key={topic.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-ink-900/40"
-                  >
-                    <div className="min-w-0">
-                      <Link
-                        href={`/?topic=${topic.id}`}
-                        className="font-bengali text-sm font-medium text-zinc-900 hover:text-accent dark:text-zinc-100"
-                      >
-                        {topic.labelBn}
-                      </Link>
-                    </div>
-                    {!demo ? (
-                      <FollowToggleButton
-                        following={following}
-                        disabled={!proKnown}
-                        labelFollow="ফলো"
-                        labelFollowing="ফলো করা"
-                        onClick={() => onToggleTopic(topic.id)}
-                      />
-                    ) : (
-                      <span
-                        className={`rounded-full border px-3 py-1.5 text-xs font-bengali ${followChipClass(following)}`}
-                      >
-                        {following ? "ফলো করা" : "ফলো"}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <h3 className="font-bengali text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                ব্যক্তি · রাজনীতি ও মিডিয়া
-              </h3>
-            </div>
-            <ul className="space-y-2">
-              {BD_FOLLOW_PEOPLE.map((person) => {
-                const following = followedPeopleIds.includes(person.id);
-                return (
-                  <li
-                    key={person.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-ink-900/40"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bengali text-sm font-medium text-zinc-900 dark:text-zinc-100">{person.nameBn}</p>
-                      <p className="font-bengali text-xs text-zinc-500">{person.roleBn}</p>
-                    </div>
-                    {!demo ? (
-                      <FollowToggleButton
-                        following={following}
-                        disabled={!proKnown}
-                        labelFollow="ফলো"
-                        labelFollowing="ফলো করা"
-                        onClick={() => onTogglePerson(person.id)}
-                      />
-                    ) : (
-                      <span
-                        className={`rounded-full border px-3 py-1.5 text-xs font-bengali ${followChipClass(following)}`}
-                      >
-                        {following ? "ফলো করা" : "ফলো"}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+      <section className="profile-panel" aria-labelledby="profile-follow-topics-heading">
+        <div className="profile-panel__header px-4 py-3">
+          <h2
+            id="profile-follow-topics-heading"
+            className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50"
+          >
+            পছন্দের টপিক ফলো করুন
+          </h2>
         </div>
+        <ul className="divide-y divide-zinc-200 px-4 pb-5 dark:divide-zinc-800">
+          {PROFILE_FOLLOW_TOPIC_OPTIONS.map((topic) => {
+            const following = followedTopicIds.includes(topic.id);
+            return (
+              <li key={topic.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0">
+                <div className="min-w-0">
+                  <Link
+                    href={`/?topic=${topic.id}`}
+                    className="font-bengali text-sm font-medium text-zinc-900 hover:text-accent dark:text-zinc-100"
+                  >
+                    {topic.labelBn}
+                  </Link>
+                </div>
+                {!demo ? (
+                  <FollowToggleButton
+                    following={following}
+                    disabled={!proKnown}
+                    labelFollow="ফলো"
+                    labelFollowing="ফলো করা"
+                    onClick={() => onToggleTopic(topic.id)}
+                  />
+                ) : (
+                  <span
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bengali ${followChipClass(following)}`}
+                  >
+                    {following ? "ফলো করা" : "ফলো"}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="profile-panel" aria-labelledby="profile-follow-people-heading">
+        <div className="profile-panel__header px-4 py-3">
+          <h2
+            id="profile-follow-people-heading"
+            className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50"
+          >
+            পছন্দের ব্যক্তি ফলো করুন
+          </h2>
+        </div>
+        <ul className="divide-y divide-zinc-200 px-4 pb-5 dark:divide-zinc-800">
+          {PROFILE_FOLLOW_PEOPLE_OPTIONS.map((person) => {
+            const following = followedPeopleIds.includes(person.id);
+            return (
+              <li key={person.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0">
+                <div className="min-w-0">
+                  <p className="font-bengali text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    {person.nameBn}
+                  </p>
+                  <p className="font-bengali text-xs text-zinc-500">{person.roleBn}</p>
+                </div>
+                {!demo ? (
+                  <FollowToggleButton
+                    following={following}
+                    disabled={!proKnown}
+                    labelFollow="ফলো"
+                    labelFollowing="ফলো করা"
+                    onClick={() => onTogglePerson(person.id)}
+                  />
+                ) : (
+                  <span
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bengali ${followChipClass(following)}`}
+                  >
+                    {following ? "ফলো করা" : "ফলো"}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)} featureId={paywallFeature} />

@@ -118,5 +118,5 @@ export function followPersonById(personId: string): FollowPerson | undefined {
   return BD_FOLLOW_PEOPLE.find((p) => p.id === personId);
 }
 
-/** Demo tab on profile — illustrative follows, not persisted. */
+/** Profile My News Bias — illustrative follows, not persisted. */
 export const DEMO_FOLLOWED_PEOPLE_IDS = ["yunus", "mahfuz-anam"];

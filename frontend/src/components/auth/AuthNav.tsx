@@ -17,7 +17,10 @@ const guestMenuLinks = [
   signInMenuLink,
 ] as const;
 
-const registeredMenuLinks = [{ href: "/profile", label: "Profile" }] as const;
+const registeredMenuLinks = [
+  { href: "/profile", label: "Profile" },
+  { href: "/pro#refer", label: "Refer a friend" },
+] as const;
 
 function ChevronDownIcon({ className, open }: { className?: string; open?: boolean }) {
   return (
