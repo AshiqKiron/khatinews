@@ -1,11 +1,10 @@
 import { formatIntegerBn } from "@/lib/bn-numerals";
 import { readTopStoriesCache } from "@/lib/client-story-cache";
-import { storyPublishedIso } from "@/lib/coverage";
+import { coverageStats, storyPublishedIso } from "@/lib/coverage";
 import { TAKEN_DOWN_PREVIEW_SLUG, type Story } from "@/lib/demo-data";
 import { FIRST_HEADLINE_PREVIEW_SLUG } from "@/lib/first-headline";
-import { clusterBiasScore } from "@/lib/partiality";
 import {
-  biasScoreToSpectrumBucket,
+  perspectiveToSpectrumBucket,
   type LocalSpectrumStats,
   type SpectrumBucket,
 } from "@/lib/reading-history";
@@ -96,7 +95,9 @@ export function computePressSpectrumStats(
 
   const counts = { left: 0, center: 0, right: 0 };
   for (const story of pool) {
-    counts[biasScoreToSpectrumBucket(clusterBiasScore(story))] += 1;
+    const stats = coverageStats(story);
+    if (!stats) continue;
+    counts[perspectiveToSpectrumBucket(stats.dominantPerspective)] += 1;
   }
   const total = counts.left + counts.center + counts.right;
   if (total <= 0) return emptySpectrum();

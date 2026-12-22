@@ -8,7 +8,6 @@ import {
   type ReadingHistory,
 } from "@/lib/reading-history";
 import { lookupMediaOwnership } from "@/lib/source-media-ownership";
-import { perspectiveFromNameAndBias } from "@/lib/source-perspective";
 import { resolveOutletFactualityTier } from "@/lib/source-factuality";
 import { normalizePlainField } from "@/lib/text-input";
 import { resolvePublicSiteOrigin } from "@/lib/story-share";
@@ -158,14 +157,22 @@ export function computeEchoChamberScore(
   const ownerCounts = new Map<string, { label: string; url: string | null; count: number }>();
   const present = new Set<Perspective>();
   const factualityCounts = new Map<string, number>();
+  const includeClicks = options?.includeArticleClicks ?? false;
+
+  for (const read of history.storyReads) {
+    present.add(read.perspective);
+  }
+  if (includeClicks) {
+    for (const click of history.articleClicks) {
+      present.add(click.perspective);
+    }
+  }
 
   for (const sourceName of sourceNames) {
     const group = ownerGroup(sourceName);
     const existing = ownerCounts.get(group.key);
     if (existing) existing.count += 1;
     else ownerCounts.set(group.key, { label: group.label, url: group.url, count: 1 });
-
-    present.add(perspectiveFromNameAndBias(sourceName, null));
 
     const tier = resolveOutletFactualityTier(sourceName);
     factualityCounts.set(tier, (factualityCounts.get(tier) ?? 0) + 1);

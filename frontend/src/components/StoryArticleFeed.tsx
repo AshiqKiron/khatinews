@@ -22,7 +22,7 @@ import {
   type ReportingTone,
 } from "@/lib/reporting-spectrum";
 import { buildCoverageDigest, type CoverageDigestFilter } from "@/lib/source-digest";
-import { removalLineEn } from "@/lib/taken-down";
+import { removalLineBn } from "@/lib/taken-down";
 
 type FilterId = "all" | Perspective | ReportingTone;
 
@@ -115,7 +115,9 @@ function ArticleFeedList({
                 {removedAt ? (
                   <>
                     <p className="mt-1.5 text-sm leading-snug text-zinc-200 line-clamp-3">{article.headline}</p>
-                    <p className="mt-1 text-sm text-amber-800 dark:text-amber-100">{removalLineEn(removedAt)}</p>
+                    <p className="mt-1 font-bengali text-sm text-amber-800 dark:text-amber-100">
+                      {removalLineBn(removedAt)}
+                    </p>
                   </>
                 ) : (
                   <OutboundLink

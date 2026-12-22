@@ -42,8 +42,9 @@ function articlePerspective(
     article.sourceId,
     {
       perspective: article.perspective,
-      sourceName: meta?.sourceName,
-      biasScore: meta?.biasScore,
+      sourceName: meta?.sourceName ?? article.sourceName,
+      headline: article.headline,
+      excerpt: article.excerpt,
     },
     lookup,
   );

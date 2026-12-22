@@ -1,4 +1,12 @@
-from app.services.article_enrichment import assess_rumor_coverage, infer_story_topic, strip_html_to_text
+from types import SimpleNamespace
+
+from app.services.article_enrichment import (
+    assess_rumor_coverage,
+    infer_government_perspective,
+    infer_story_topic,
+    resolve_article_perspective,
+    strip_html_to_text,
+)
 from app.services.rss_parser import _parse_feed_body
 
 
@@ -95,3 +103,57 @@ def test_infer_story_topic_tech_section_feed() -> None:
         feed_url="https://www.thedailystar.net/tech-startup/rss.xml",
     )
     assert guess.topic_id == "technology"
+
+
+def _source(name: str = "Prothom Alo", bias_score: float = 0.9) -> SimpleNamespace:
+    return SimpleNamespace(name=name, bias_score=bias_score)
+
+
+def test_same_outlet_two_headlines_different_leans() -> None:
+    outlet = _source("Jugantor", bias_score=0.9)
+    for_gov = resolve_article_perspective(
+        outlet,
+        "সুষ্ঠু ভোটের স্বার্থে সময়সূচি পর্যালোচনা করছে কমিশন",
+        None,
+    )
+    against = resolve_article_perspective(
+        outlet,
+        "তারিখ পেছানোর চেষ্টা, সময়সূচি এখনই প্রকাশ করুক কমিশন",
+        None,
+    )
+    assert for_gov == "establishment"
+    assert against == "opposition"
+
+
+def test_outlet_bias_score_does_not_paint_the_article() -> None:
+    opposition_paper = _source("Samakal", bias_score=-0.9)
+    assert (
+        resolve_article_perspective(
+            opposition_paper,
+            "EC notice confirms schedule review; parties wait on a date",
+            None,
+        )
+        == "neutral"
+    )
+
+
+def test_international_desk_stays_international() -> None:
+    assert (
+        resolve_article_perspective(
+            _source("BBC Bangla", bias_score=0.0),
+            "তারিখ পেছানোর প্রতিবাদে মিছিল",
+            None,
+        )
+        == "international"
+    )
+
+
+def test_straight_government_news_stays_neutral() -> None:
+    assert infer_government_perspective("সরকার বৈঠক করেছে, নতুন নীতি ঘোষণা") == "neutral"
+
+
+def test_english_against_government_headline() -> None:
+    assert (
+        infer_government_perspective("Protests against the government as Yunus under fire")
+        == "opposition"
+    )

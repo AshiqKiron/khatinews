@@ -1,5 +1,5 @@
-import { BD_SOURCES, type Story, type StoryArticle } from "@/lib/demo-data";
-import type { Factuality } from "@/lib/perspectives";
+import { type Story, type StoryArticle } from "@/lib/demo-data";
+import { textHidesSourceName } from "@/lib/unnamed-source";
 
 /** How a non-political story is told. Clickbait → mixed → factual, with rumor beside that scale. */
 export type ReportingTone = "clickbait" | "mixed" | "factual" | "rumor";
@@ -51,8 +51,6 @@ const RUMOR_RE =
 const CLICKBAIT_RE =
   /\b(you won'?t believe|shocking|unbelievable|jaw-?dropping|bombshell|must-?read|must-?see|exposed|shocker|outrage as|fury as)\b|[!?]{2,}|(?:চাঞ্চল্য|চাঞ্চল্যকর|হতবাক|অবাক করা|চমকপ্রদ|অবিশ্বাস্য|এক্সক্লুসিভ|ভাইরাল|ফাঁস)/iu;
 
-const SOURCE_BY_NAME = new Map(BD_SOURCES.map((source) => [source.name.toLowerCase(), source]));
-
 export function isRumorCoverageText(text: string): boolean {
   return RUMOR_RE.test(text);
 }
@@ -61,20 +59,7 @@ export function isClickbaitHeadline(text: string): boolean {
   return CLICKBAIT_RE.test(text);
 }
 
-function factualityForArticle(
-  article: Pick<StoryArticle, "sourceId" | "sourceName">,
-): Factuality {
-  const byId = BD_SOURCES.find((source) => source.id === article.sourceId);
-  if (byId) return byId.factuality;
-  const name = article.sourceName?.trim().toLowerCase();
-  if (name) {
-    const byName = SOURCE_BY_NAME.get(name);
-    if (byName) return byName.factuality;
-  }
-  return "mixed";
-}
-
-/** Rumor flag or rumor wording wins, then a sensational headline, then the outlet's factuality. */
+/** Rumor, then clickbait, then unnamed-source hedging; otherwise this piece reads as factual. */
 export function reportingToneForArticle(
   article: Pick<StoryArticle, "headline" | "excerpt" | "sourceId" | "sourceName" | "isRumor">,
 ): ReportingTone {
@@ -82,7 +67,8 @@ export function reportingToneForArticle(
   const blob = `${article.headline}\n${article.excerpt ?? ""}`;
   if (isRumorCoverageText(blob)) return "rumor";
   if (isClickbaitHeadline(article.headline)) return "clickbait";
-  return factualityForArticle(article) === "high" ? "factual" : "mixed";
+  if (textHidesSourceName(blob)) return "mixed";
+  return "factual";
 }
 
 export function reportingCounts(

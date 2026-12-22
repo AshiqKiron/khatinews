@@ -89,15 +89,10 @@ export function AuthNav() {
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
+    setReady(true);
     if (!supabase) {
-      setReady(true);
       return;
     }
-
-    supabase.auth.getUser().then(({ data }: { data: { user: { email?: string | null } | null } }) => {
-      setEmail(data.user?.email ?? null);
-      setReady(true);
-    });
 
     const {
       data: { subscription },

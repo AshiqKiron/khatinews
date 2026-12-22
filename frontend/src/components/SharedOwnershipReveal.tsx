@@ -2,11 +2,7 @@
 
 import { OutboundLink } from "@/components/OutboundLink";
 import type { ArticleWithSource } from "@/lib/coverage";
-import {
-  analyzeSharedOwnership,
-  sharedOwnershipCountBn,
-  sharedOwnershipCountEn,
-} from "@/lib/shared-ownership";
+import { analyzeSharedOwnership, sharedOwnershipCountBn } from "@/lib/shared-ownership";
 
 type Props = {
   articles: ArticleWithSource[];
@@ -27,25 +23,22 @@ export function SharedOwnershipReveal({ articles, isPro, proKnown }: Props) {
   );
   if (!analysis) return null;
 
-  const countEn = sharedOwnershipCountEn(analysis);
   const countBn = sharedOwnershipCountBn(analysis);
   const showNames = proKnown && isPro;
 
   return (
     <section
       className="rounded-lg border border-sky-300/80 bg-sky-50 px-3 py-2.5 dark:border-sky-400/35 dark:bg-sky-500/10"
-      aria-label="Shared ownership"
+      aria-label="একই মালিকানা"
     >
       <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800 dark:text-sky-200">
         <span className="font-bengali normal-case tracking-normal text-sm font-semibold">
           একই মালিকানা
         </span>
-        <span className="text-sky-700/80 dark:text-sky-100/70"> · Shared ownership</span>
       </p>
-      <p className="mt-1 font-display text-xl tracking-tight text-sky-950 dark:text-sky-50">
-        {countEn}
+      <p className="mt-1 font-bengali font-display text-xl tracking-tight text-sky-950 dark:text-sky-50">
+        {countBn}
       </p>
-      <p className="font-bengali text-sm text-sky-900/90 dark:text-sky-100/80">{countBn}</p>
 
       {showNames ? (
         <ul className="mt-2.5 space-y-2 border-t border-sky-200/90 pt-2.5 dark:border-sky-300/20">

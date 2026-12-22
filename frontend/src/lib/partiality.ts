@@ -1,5 +1,5 @@
-import { coverageCounts } from "@/lib/coverage";
-import { getSourceById, type Story, type StoryArticle } from "@/lib/demo-data";
+import { coverageCounts, enrichArticles } from "@/lib/coverage";
+import { type Story } from "@/lib/demo-data";
 import {
   biasScoreToPerspective,
   PERSPECTIVE_META,
@@ -14,24 +14,22 @@ export const COVERAGE_PERSPECTIVES: Perspective[] = (
 
 const MIN_ARTICLES_FOR_PARTIALITY = 2;
 
-function resolveArticleBiasScore(article: StoryArticle): number | null {
-  if (article.biasScore !== undefined && article.biasScore !== null) {
-    return article.biasScore;
-  }
-  return getSourceById(article.sourceId)?.biasScore ?? null;
-}
+const PERSPECTIVE_LEAN_SCORE: Record<Perspective, number> = {
+  opposition: -0.5,
+  establishment: 0.5,
+  neutral: 0,
+  international: 0,
+};
 
+/** Mean lean of this cluster's articles — not the newspapers' stored bias scores. */
 export function clusterBiasScore(story: Story): number {
-  let sum = 0;
-  let count = 0;
-  for (const article of story.articles) {
-    const score = resolveArticleBiasScore(article);
-    if (score === null) continue;
-    sum += score;
-    count += 1;
-  }
-  if (count === 0) return 0;
-  return sum / count;
+  const articles = enrichArticles(story);
+  if (articles.length === 0) return 0;
+  const sum = articles.reduce(
+    (total, article) => total + PERSPECTIVE_LEAN_SCORE[article.perspective],
+    0,
+  );
+  return sum / articles.length;
 }
 
 function dominantPerspective(counts: Record<Perspective, number>): Perspective | null {

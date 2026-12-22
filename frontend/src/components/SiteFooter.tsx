@@ -28,10 +28,9 @@ export function SiteFooter() {
       <div className="site-shell">
         <hr className="editorial-footer-rule" />
         <div className="flex justify-center py-10">
-          <Link href="/" className="text-center transition-opacity hover:opacity-90">
-            <span className="font-bengali-serif text-xl tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-2xl">
-              খাঁটি{" "}
-              <span className="font-display text-[0.85em] font-bold tracking-[0.12em]">NEWS</span>
+          <Link href="/" className="text-center transition-opacity hover:opacity-90" aria-label="khatinews home">
+            <span className="masthead-logo font-display text-2xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
+              khatinews
             </span>
           </Link>
         </div>
@@ -40,7 +39,7 @@ export function SiteFooter() {
           <p className="inline-flex items-center gap-2">
             <ThemeToggle />
             <span>
-              Copyright © {year} — Khati News — All rights reserved
+              Copyright © {year} — khatinews — All rights reserved
             </span>
           </p>
           <ul className="flex flex-wrap items-center gap-3 sm:gap-4">

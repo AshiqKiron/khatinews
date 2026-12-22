@@ -68,8 +68,10 @@ export default function AboutPage() {
         <p className="inline-flex rounded-full border border-zinc-800 bg-ink-900/40 px-4 py-1 text-sm font-medium text-zinc-200">
           About
         </p>
-        <h1 className="page-hero-title mx-auto mt-6 max-w-2xl text-3xl sm:text-4xl md:text-[2.65rem] md:leading-[1.15]">
-          We started khatinews because one headline is never the whole story.
+        <h1 className="page-hero-title mx-auto mt-6 max-w-2xl text-2xl sm:text-4xl md:text-[2.65rem] md:leading-[1.15]">
+          We started{" "}
+          <span className="whitespace-nowrap">khatinews</span> because one headline is never the
+          whole story.
         </h1>
       </section>
 

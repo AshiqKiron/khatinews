@@ -13,7 +13,6 @@ export function AntiClickbaitSummaryPanel({ bullets, className = "" }: Props) {
     >
       <p className="editorial-kicker">
         <span className="font-bengali normal-case">মূল পয়েন্ট</span>
-        <span> · Key points from sources</span>
       </p>
       <ul className="mt-3 list-disc space-y-2 pl-4 marker:text-accent/70">
         {bullets.map((text) => (

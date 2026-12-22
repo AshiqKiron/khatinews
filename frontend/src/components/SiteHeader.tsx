@@ -42,22 +42,22 @@ export function SiteHeader() {
       </a>
 
       <div className="border-b border-zinc-200/80 bg-ink-900 dark:border-neutral-700">
-        <div className="site-shell grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:gap-6 sm:py-5">
-          <div className="flex min-w-0 items-center justify-start">
-            <HeaderBanglaDate className="text-[11px] leading-snug text-zinc-600 sm:text-sm dark:text-zinc-300" />
+        <div className="site-shell flex flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6 sm:py-5">
+          <div className="hidden min-w-0 sm:flex sm:items-center sm:justify-start">
+            <HeaderBanglaDate className="max-w-full text-[11px] leading-snug text-zinc-600 sm:text-sm dark:text-zinc-300" />
           </div>
 
           <Link
             href="/"
-            className="justify-self-center text-center transition-opacity hover:opacity-90"
+            className="shrink-0 sm:col-start-2 sm:justify-self-center"
             aria-label="khatinews home"
           >
-            <span className="masthead-logo font-display text-2xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
+            <span className="masthead-logo inline-block whitespace-nowrap font-display text-xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
               khatinews
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:col-start-3 sm:justify-self-end sm:gap-3">
             <AuthNav />
             <HeaderSearchLink />
             <ThemeToggle />

@@ -12,7 +12,7 @@ type Props = {
   className?: string;
 };
 
-function coverageCaption(story: Story): { lineBn: string; lineEn?: string } | null {
+function coverageCaption(story: Story): string | null {
   const mode = coverageSpectrumModeForStory(story);
   if (mode === "reporting") {
     const stats = reportingStats(story);
@@ -22,19 +22,13 @@ function coverageCaption(story: Story): { lineBn: string; lineEn?: string } | nu
     const min = Math.min(...nonZero);
     const balanced = max - min <= 1 && stats.dominantPercent <= 34;
     if (balanced && nonZero.length >= 2) {
-      return { lineBn: `${stats.total}টি উৎস · একাধিক ধরনের রিপোর্ট` };
+      return `${stats.total}টি উৎস · একাধিক ধরনের রিপোর্ট`;
     }
     if (stats.dominantPercent >= 45 && stats.total >= 2) {
       const copy = REPORTING_TONE_META[stats.dominantTone];
-      return {
-        lineBn: `${stats.total}টি উৎস · ${stats.dominantPercent}% ${copy.labelBn}`,
-        lineEn: `${stats.total} sources · ${stats.dominantPercent}% ${copy.labelEn.toLowerCase()}`,
-      };
+      return `${stats.total}টি উৎস · ${stats.dominantPercent}% ${copy.labelBn}`;
     }
-    return {
-      lineBn: `${stats.total}টি উৎস`,
-      lineEn: `${stats.total} source${stats.total === 1 ? "" : "s"}`,
-    };
+    return `${stats.total}টি উৎস`;
   }
 
   const stats = coverageStats(story);
@@ -48,23 +42,15 @@ function coverageCaption(story: Story): { lineBn: string; lineEn?: string } | nu
   const balanced = max - min <= 1 && stats.dominantPercent <= 34;
 
   if (balanced && nonZero.length >= 2) {
-    return {
-      lineBn: `${stats.total}টি উৎস · বিভিন্ন দৃষ্টিভঙ্গি থেকে`,
-    };
+    return `${stats.total}টি উৎস · বিভিন্ন দৃষ্টিভঙ্গি থেকে`;
   }
 
   if (stats.dominantPercent >= 45 && stats.total >= 2) {
     const copy = spectrumCopy(stats.dominantPerspective, "government");
-    return {
-      lineBn: `${stats.total}টি উৎস · ${stats.dominantPercent}% ${copy.labelBn} দিকে ঝুঁক`,
-      lineEn: `${stats.total} sources · ${stats.dominantPercent}% lean ${copy.labelEn.toLowerCase()}`,
-    };
+    return `${stats.total}টি উৎস · ${stats.dominantPercent}% ${copy.labelBn} দিকে ঝুঁক`;
   }
 
-  return {
-    lineBn: `${stats.total}টি উৎস`,
-    lineEn: `${stats.total} source${stats.total === 1 ? "" : "s"}`,
-  };
+  return `${stats.total}টি উৎস`;
 }
 
 /** Compact spectrum + one caption line — counts live in the bar tooltips and article lists. */
@@ -79,12 +65,7 @@ export function StoryCoverageBlock({ story, className = "" }: Props) {
     <div className={className} aria-label="Coverage across perspectives">
       <CoverageBar story={story} compact />
       {caption ? (
-        <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-          <span className="font-bengali text-zinc-400">{caption.lineBn}</span>
-          {caption.lineEn ? (
-            <span className="mt-0.5 block text-[11px] text-zinc-600">{caption.lineEn}</span>
-          ) : null}
-        </p>
+        <p className="mt-2 font-bengali text-xs leading-relaxed text-zinc-400">{caption}</p>
       ) : null}
     </div>
   );

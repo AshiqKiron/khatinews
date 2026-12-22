@@ -21,7 +21,7 @@ const steps = [
   {
     n: "3",
     title: "Add trust signals",
-    body: "Perspective lean (establishment, opposition, neutral, international), rumor regex hits, topic tags, and ownership metadata feed coverage bars, blindspot detection, and partiality banners on story pages.",
+    body: "Each article is scored on its own headline and excerpt — for government, against, neutral, or international origin — not a brand label for the whole newspaper. Rumor hits, topic tags, and ownership metadata feed coverage bars, blindspots, and partiality banners.",
   },
   {
     n: "4",

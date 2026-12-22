@@ -19,7 +19,7 @@ export type StoryArticle = {
   excerpt: string;
   publishedAt: string;
   framingNote?: string;
-  /** Overrides source default when a story needs a finer perspective label. */
+  /** This article's government lean; inferred from headline/excerpt when omitted. */
   perspective?: Perspective;
   /** Populated from API cluster payloads for perspective / blindspot signals. */
   sourceName?: string;

@@ -28,7 +28,7 @@ import {
 } from "@/lib/client-story-cache";
 import { hydrateClientStory } from "@/lib/client-story-hydrate";
 import { hasBengaliScript, storySubtitle } from "@/lib/mixed-script-text";
-import { enrichArticles } from "@/lib/coverage";
+import { coverageStats, enrichArticles } from "@/lib/coverage";
 import { isStoryFollowed, toggleStoryFollowed } from "@/lib/followed-stories";
 import { clusterBiasScore } from "@/lib/partiality";
 import { readingTopicIdForStory, recordStoryRead } from "@/lib/reading-history";
@@ -151,6 +151,7 @@ export function StoryDetailPanel({ slug: slugParam, initialStory = null }: Props
       slug,
       titleBn: hydrated.titleBn,
       biasScore: clusterBiasScore(hydrated),
+      perspective: coverageStats(hydrated)?.dominantPerspective,
       topicId: readingTopicIdForStory(hydrated),
       articles: hydrated.articles,
       ...(sourceNames.length > 0 ? { sourceNames } : {}),

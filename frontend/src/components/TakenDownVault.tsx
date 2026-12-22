@@ -1,9 +1,7 @@
 import { hasBengaliScript } from "@/lib/mixed-script-text";
 import {
   removalLineBn,
-  removalLineEn,
   saidAtLineBn,
-  saidAtLineEn,
   takenDownArticles,
   type TakenDownFields,
 } from "@/lib/taken-down";
@@ -41,10 +39,7 @@ export function TakenDownVault({ articles, showOriginal }: Props) {
               </span>
               <span className="text-amber-700/80 dark:text-amber-100/70"> · {article.sourceName}</span>
             </p>
-            <p className="mt-2 font-display text-2xl leading-snug tracking-tight text-amber-950 dark:text-amber-50 sm:text-3xl">
-              {removalLineEn(removedAt)}
-            </p>
-            <p className="mt-1 font-bengali text-base text-amber-900/90 dark:text-amber-100/85">
+            <p className="mt-2 font-bengali font-display text-2xl leading-snug tracking-tight text-amber-950 dark:text-amber-50 sm:text-3xl">
               {removalLineBn(removedAt)}
             </p>
 
@@ -56,10 +51,7 @@ export function TakenDownVault({ articles, showOriginal }: Props) {
                   </span>
                   <span className="text-amber-700/80 dark:text-amber-100/70"> · Pro</span>
                 </p>
-                <p className="mt-2 font-display text-xl leading-snug text-amber-950 dark:text-amber-50">
-                  {saidAtLineEn(article.publishedAt)}
-                </p>
-                <p className="mt-1 font-bengali text-sm text-amber-900/90 dark:text-amber-100/80">
+                <p className="mt-2 font-bengali font-display text-xl leading-snug text-amber-950 dark:text-amber-50">
                   {saidAtLineBn(article.publishedAt)}
                 </p>
                 <h2

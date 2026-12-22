@@ -14,15 +14,17 @@ export function HeaderBanglaDate({
 }) {
   const now = new Date();
 
-  const customClassName = inheritFont
-    ? `block leading-normal font-inherit ${className ?? ""}`
-    : `block font-bengali leading-snug ${className ?? ""}`;
+  const resolvedClassName = inheritFont
+    ? `block truncate leading-normal font-inherit ${className ?? ""}`.trim()
+    : className
+      ? `block truncate font-bengali leading-snug ${className}`.trim()
+      : defaultClassName;
 
   return (
     <time
       dateTime={banglaHeaderDateTimeIso(now)}
       suppressHydrationWarning
-      className={className || inheritFont ? customClassName.trim() : defaultClassName}
+      className={resolvedClassName}
     >
       {formatBanglaHeaderDate(now)}
     </time>

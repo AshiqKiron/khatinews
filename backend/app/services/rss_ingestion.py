@@ -489,7 +489,7 @@ def _apply_item_fields(
         article.image_url = item.image_url
     if ingest_feed_url:
         article.ingest_feed_url = ingest_feed_url
-    article.perspective = resolve_article_perspective(source)
+    article.perspective = resolve_article_perspective(source, article.title, article.excerpt)
     stamp_rumor_fields(article, assess_rumor_coverage(article.title, article.excerpt))
     article.last_ingested_at = now
     article.updated_at = now
