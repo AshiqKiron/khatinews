@@ -20,6 +20,14 @@ export const FACTUALITY_TIER_LABEL: Record<FactualityTier, string> = {
   very_high: "Very High",
 };
 
+export const FACTUALITY_TIER_LABEL_BN: Record<FactualityTier, string> = {
+  very_low: "খুব কম",
+  low: "কম",
+  mixed: "মিশ্র",
+  high: "উচ্চ",
+  very_high: "খুব উচ্চ",
+};
+
 export const FACTUALITY_TIER_BAR_CLASS: Record<FactualityTier, string> = {
   very_low: "bg-red-700",
   low: "bg-orange-600",

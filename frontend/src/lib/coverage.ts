@@ -2,6 +2,7 @@ import { getSourceById, type Story, type StoryArticle } from "@/lib/demo-data";
 import type { Factuality, Perspective } from "@/lib/perspectives";
 import { PERSPECTIVE_META } from "@/lib/perspectives";
 import {
+  isInternationalSourceName,
   resolveArticlePerspective,
   type SourcePerspectiveLookup,
 } from "@/lib/source-perspective";
@@ -156,14 +157,14 @@ export type CoverageLocaleCounts = {
   international: number;
 };
 
-/** Counts articles by domestic vs international outlet (see `INTERNATIONAL_SOURCE_NAMES`). */
+/** Counts articles by domestic vs international outlet (overlay, not a stance). */
 export function coverageLocaleCounts(
   story: Story,
   options?: EnrichArticlesOptions,
 ): CoverageLocaleCounts {
   const counts: CoverageLocaleCounts = { local: 0, international: 0 };
   for (const article of enrichArticles(story, options)) {
-    if (article.perspective === "international") counts.international += 1;
+    if (isInternationalSourceName(article.sourceName)) counts.international += 1;
     else counts.local += 1;
   }
   return counts;

@@ -43,9 +43,14 @@ def test_parse_feed_keeps_bangla_headline_unicode() -> None:
 
 
 def test_assess_rumor_bengali_keyword() -> None:
-    assessment = assess_rumor_coverage("শিরোনাম", "সূত্র বলছে কিছু ঘটেছে")
+    assessment = assess_rumor_coverage("শিরোনাম", "গুজব ছড়াচ্ছে যে কিছু ঘটেছে")
     assert assessment.is_rumor is True
     assert assessment.reason == "keyword"
+
+
+def test_unnamed_source_phrase_is_not_unverified_claim() -> None:
+    assessment = assess_rumor_coverage("শিরোনাম", "সূত্র বলছে কিছু ঘটেছে")
+    assert assessment.is_rumor is False
 
 
 def test_infer_story_topic_sports_from_feed_url() -> None:
@@ -113,12 +118,12 @@ def test_same_outlet_two_headlines_different_leans() -> None:
     outlet = _source("Jugantor", bias_score=0.9)
     for_gov = resolve_article_perspective(
         outlet,
-        "সুষ্ঠু ভোটের স্বার্থে সময়সূচি পর্যালোচনা করছে কমিশন",
+        "সরকারের সাফল্য দেখা গেছে নতুন নীতিতে",
         None,
     )
     against = resolve_article_perspective(
         outlet,
-        "তারিখ পেছানোর চেষ্টা, সময়সূচি এখনই প্রকাশ করুক কমিশন",
+        "সরকারের সমালোচনা, পদত্যাগের দাবি উঠেছে",
         None,
     )
     assert for_gov == "establishment"
@@ -137,15 +142,22 @@ def test_outlet_bias_score_does_not_paint_the_article() -> None:
     )
 
 
-def test_international_desk_stays_international() -> None:
+def test_international_outlet_still_gets_political_stance() -> None:
     assert (
         resolve_article_perspective(
             _source("BBC Bangla", bias_score=0.0),
-            "তারিখ পেছানোর প্রতিবাদে মিছিল",
+            "সরকারের সমালোচনা করেছে বিরোধীদল",
             None,
         )
-        == "international"
+        == "opposition"
     )
+
+
+def test_sangbad_pratidin_is_not_an_international_overlay() -> None:
+    from app.services.spectrum_tags import is_international_outlet
+
+    assert is_international_outlet("BBC Bangla") is True
+    assert is_international_outlet("Sangbad Pratidin") is False
 
 
 def test_straight_government_news_stays_neutral() -> None:
@@ -154,6 +166,19 @@ def test_straight_government_news_stays_neutral() -> None:
 
 def test_english_against_government_headline() -> None:
     assert (
-        infer_government_perspective("Protests against the government as Yunus under fire")
+        infer_government_perspective("Protests against the government as cabinet under fire")
         == "opposition"
     )
+
+
+def test_current_administration_praise_is_favourable() -> None:
+    assert infer_government_perspective("Analysts praise Tarique Rahman after the address") == "establishment"
+    assert infer_government_perspective("তারেক রহমানের প্রশংসা করলেন নেতারা") == "establishment"
+
+
+def test_critical_collocation_skip_campaign_against() -> None:
+    assert (
+        infer_government_perspective("সরকারের বিরুদ্ধে অভিযান শুরু করেছে প্রশাসন")
+        == "neutral"
+    )
+    assert infer_government_perspective("সরকারের বিরুদ্ধে বিক্ষোভ হয়েছে রাজধানীতে") == "opposition"

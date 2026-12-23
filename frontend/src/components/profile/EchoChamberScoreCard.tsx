@@ -5,19 +5,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OutboundLink } from "@/components/OutboundLink";
 import {
   ECHO_CHAMBER_BAND_LABEL_BN,
-  ECHO_CHAMBER_BAND_LABEL_EN,
   buildEchoChamberShareUrl,
   computeEchoChamberScore,
   echoChamberOwnerWhyBn,
   echoChamberShareSnapshot,
   echoChamberSkippedWhyBn,
-  echoChamberSkippedWhyEn,
   echoChamberWideWhyBn,
-  echoChamberWideWhyEn,
   type EchoChamberBand,
   type EchoChamberScore,
 } from "@/lib/echo-chamber";
 import { sendEchoChamberShare } from "@/lib/echo-chamber-share";
+import { formatIntegerBn } from "@/lib/bn-numerals";
 import { readReadingHistory } from "@/lib/reading-history";
 
 type Props = {
@@ -81,47 +79,39 @@ async function copyText(text: string): Promise<void> {
 
 function ProWhy({ result }: { result: EchoChamberScore }) {
   const owner = result.topOwner;
-  const skippedEn = echoChamberSkippedWhyEn(result.skippedPerspectives);
   const skippedBn = echoChamberSkippedWhyBn(result.skippedPerspectives);
   const hasOwner = Boolean(owner);
-  const hasSkipped = Boolean(skippedEn);
+  const hasSkipped = Boolean(skippedBn);
   const showWide = !hasOwner && !hasSkipped;
 
   return (
     <div className="space-y-2 border-t border-current/15 pt-4">
       {owner ? (
-        <p className="text-sm leading-relaxed">
-          <span className="font-semibold tabular-nums">{owner.pct}%</span> of the papers you read
-          are owned by{" "}
-          {owner.url ? (
-            <OutboundLink
-              href={owner.url}
-              className="font-medium underline underline-offset-2 hover:text-accent"
-            >
-              {owner.label}
-            </OutboundLink>
-          ) : (
-            <span className="font-medium">{owner.label}</span>
+        <p className="font-bengali text-sm leading-relaxed">
+          {echoChamberOwnerWhyBn(owner).split(owner.label).map((part, i, parts) =>
+            i < parts.length - 1 ? (
+              <span key={`${owner.key}-${i}`}>
+                {part}
+                {owner.url ? (
+                  <OutboundLink
+                    href={owner.url}
+                    className="font-medium underline underline-offset-2 hover:text-accent"
+                  >
+                    {owner.label}
+                  </OutboundLink>
+                ) : (
+                  <span className="font-medium">{owner.label}</span>
+                )}
+              </span>
+            ) : (
+              <span key={`${owner.key}-end`}>{part}</span>
+            ),
           )}
-          .
-          <span className="mt-0.5 block font-bengali text-sm opacity-80">
-            {echoChamberOwnerWhyBn(owner)}
-          </span>
         </p>
       ) : null}
-      {skippedEn && skippedBn ? (
-        <p className="text-sm leading-relaxed">
-          {skippedEn}
-          <span className="mt-0.5 block font-bengali text-sm opacity-80">{skippedBn}</span>
-        </p>
-      ) : null}
+      {skippedBn ? <p className="font-bengali text-sm leading-relaxed">{skippedBn}</p> : null}
       {showWide ? (
-        <p className="text-sm leading-relaxed">
-          {echoChamberWideWhyEn()}
-          <span className="mt-0.5 block font-bengali text-sm opacity-80">
-            {echoChamberWideWhyBn()}
-          </span>
-        </p>
+        <p className="font-bengali text-sm leading-relaxed">{echoChamberWideWhyBn()}</p>
       ) : null}
     </div>
   );

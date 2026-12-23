@@ -142,11 +142,11 @@ export function StoryCoverageDetails({
     const leanRows =
       spectrumMode === "reporting" && reporting
         ? ([
-            { label: "Factual", value: reporting.counts.factual },
-            { label: "Mixed", value: reporting.counts.mixed },
+            { label: "No flags", value: reporting.counts.no_flags },
+            { label: "Unnamed source", value: reporting.counts.unnamed_source },
             {
-              label: "Clickbait / rumor",
-              value: reporting.counts.clickbait + reporting.counts.rumor,
+              label: "Sensational / unverified",
+              value: reporting.counts.sensational_headline + reporting.counts.unverified_claim,
             },
           ] as const)
         : ([

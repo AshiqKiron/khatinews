@@ -1,6 +1,11 @@
+import spectrumTags from "@/lib/spectrum-tags.json";
+
 export type Perspective = "neutral" | "establishment" | "opposition" | "international";
 
 export type Factuality = "high" | "mixed" | "low";
+
+const STANCE = spectrumTags.political_stance;
+const OVERLAY = spectrumTags.source_overlay.international_outlet;
 
 export const PERSPECTIVE_META: Record<
   Perspective,
@@ -15,34 +20,34 @@ export const PERSPECTIVE_META: Record<
   }
 > = {
   establishment: {
-    labelEn: "For government",
-    labelBn: "সরকারের পক্ষে",
-    shortLabelBn: "পক্ষে",
-    spectrumTabEn: "For government",
+    labelEn: STANCE.favourable_to_government.label_en,
+    labelBn: STANCE.favourable_to_government.label_bn,
+    shortLabelBn: "ইতিবাচক",
+    spectrumTabEn: STANCE.favourable_to_government.label_en,
     color: "#6B94C8",
     order: 0,
   },
   opposition: {
-    labelEn: "Against government",
-    labelBn: "সরকারের বিপক্ষে",
-    shortLabelBn: "বিপক্ষে",
-    spectrumTabEn: "Against government",
+    labelEn: STANCE.critical_of_government.label_en,
+    labelBn: STANCE.critical_of_government.label_bn,
+    shortLabelBn: "সমালোচনা",
+    spectrumTabEn: STANCE.critical_of_government.label_en,
     color: "#C48888",
     order: 1,
   },
   neutral: {
-    labelEn: "Neutral",
-    labelBn: "নিরপেক্ষ",
-    shortLabelBn: "নিরপেক্ষ",
-    spectrumTabEn: "Neutral",
+    labelEn: STANCE.no_clear_lean.label_en,
+    labelBn: STANCE.no_clear_lean.label_bn,
+    shortLabelBn: "ঝোঁক নেই",
+    spectrumTabEn: STANCE.no_clear_lean.label_en,
     color: "#787880",
     order: 2,
   },
   international: {
-    labelEn: "International",
-    labelBn: "আন্তর্জাতিক",
+    labelEn: OVERLAY.label_en,
+    labelBn: OVERLAY.label_bn,
     shortLabelBn: "আন্তর্জাতিক",
-    spectrumTabEn: "International",
+    spectrumTabEn: OVERLAY.label_en,
     color: "#5BA8A0",
     order: 3,
   },
@@ -58,36 +63,35 @@ export type SpectrumCopy = {
   shortLabelBn: string;
 };
 
-/** For government → against government → neutral → international. */
+/** Favourable → critical → no clear lean. International is an overlay, not a stance bucket. */
 export const GOVERNMENT_SPECTRUM_ORDER: Perspective[] = [
   "establishment",
   "opposition",
   "neutral",
-  "international",
 ];
 
 const GOVERNMENT_SPECTRUM: Record<Perspective, SpectrumCopy> = {
   establishment: {
-    labelEn: "For government",
-    labelBn: "সরকারের পক্ষে",
-    shortLabelEn: "For",
-    shortLabelBn: "পক্ষে",
+    labelEn: STANCE.favourable_to_government.label_en,
+    labelBn: STANCE.favourable_to_government.label_bn,
+    shortLabelEn: "Favourable",
+    shortLabelBn: "ইতিবাচক",
   },
   opposition: {
-    labelEn: "Against government",
-    labelBn: "সরকারের বিপক্ষে",
-    shortLabelEn: "Against",
-    shortLabelBn: "বিপক্ষে",
+    labelEn: STANCE.critical_of_government.label_en,
+    labelBn: STANCE.critical_of_government.label_bn,
+    shortLabelEn: "Critical",
+    shortLabelBn: "সমালোচনা",
   },
   neutral: {
-    labelEn: "Neutral",
-    labelBn: "নিরপেক্ষ",
-    shortLabelEn: "Neutral",
-    shortLabelBn: "নিরপেক্ষ",
+    labelEn: STANCE.no_clear_lean.label_en,
+    labelBn: STANCE.no_clear_lean.label_bn,
+    shortLabelEn: "No lean",
+    shortLabelBn: "ঝোঁক নেই",
   },
   international: {
-    labelEn: "International",
-    labelBn: "আন্তর্জাতিক",
+    labelEn: OVERLAY.label_en,
+    labelBn: OVERLAY.label_bn,
     shortLabelEn: "International",
     shortLabelBn: "আন্তর্জাতিক",
   },
@@ -103,12 +107,15 @@ export function spectrumCopy(perspective: Perspective, mode: "government"): Spec
   return GOVERNMENT_SPECTRUM[perspective];
 }
 
+const SPECTRUM_SORT_ORDER: Perspective[] = [...GOVERNMENT_SPECTRUM_ORDER, "international"];
+
 export function compareSpectrumOrder(
   a: Perspective,
   b: Perspective,
   mode: "government",
 ): number {
-  return spectrumOrder(mode).indexOf(a) - spectrumOrder(mode).indexOf(b);
+  void mode;
+  return SPECTRUM_SORT_ORDER.indexOf(a) - SPECTRUM_SORT_ORDER.indexOf(b);
 }
 
 const SEGMENT_FILL_MIX_TARGET = "#141418";

@@ -17,11 +17,11 @@ export default async function BlindspotPage() {
           যেখানে এক ঝুঁকের সংবাদ বেশি
         </h1>
         <p className="mt-4 text-zinc-600 dark:text-zinc-400">
-          When opposition and international outlets cover a scandal but pro-government press stays silent,
+          When critical and international outlets cover a scandal but favourable-to-government press stays silent,
           khatinews.com flags a{" "}
-          <strong className="font-medium text-amber-200/90">সরকারের পক্ষে blindspot</strong>.
-          When ruling-aligned media hypes a story opposition ignores, we flag a{" "}
-          <strong className="font-medium text-amber-200/90">সরকারের বিপক্ষে blindspot</strong>.
+          <strong className="font-medium text-amber-200/90">সরকারের প্রতি ইতিবাচক blindspot</strong>.
+          When ruling-aligned media hypes a story critical coverage ignores, we flag a{" "}
+          <strong className="font-medium text-amber-200/90">সরকারের প্রতি সমালোচনামূলক blindspot</strong>.
         </p>
         {!fromApi ? (
           <div className="mt-4">

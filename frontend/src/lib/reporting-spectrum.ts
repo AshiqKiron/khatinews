@@ -1,10 +1,28 @@
 import { type Story, type StoryArticle } from "@/lib/demo-data";
-import { textHidesSourceName } from "@/lib/unnamed-source";
+import { SPECTRUM_TAGS } from "@/lib/spectrum-matcher";
+import {
+  isSensationalHeadlineText,
+  isUnnamedSourceText,
+  isUnverifiedClaimText,
+  type ReportingFlag,
+  type ReportingTone,
+} from "@/lib/spectrum-matcher";
 
-/** How a non-political story is told. Clickbait → mixed → factual, with rumor beside that scale. */
-export type ReportingTone = "clickbait" | "mixed" | "factual" | "rumor";
+export type { ReportingFlag, ReportingTone };
 
-export const REPORTING_TONE_ORDER: ReportingTone[] = ["clickbait", "mixed", "factual", "rumor"];
+/** How a non-political story is tagged. Multi-badge flags; bar uses one primary. */
+export const REPORTING_TONE_ORDER: ReportingTone[] = [
+  "sensational_headline",
+  "unnamed_source",
+  "no_flags",
+  "unverified_claim",
+];
+
+export const REPORTING_FLAG_ORDER: ReportingFlag[] = [
+  "unverified_claim",
+  "sensational_headline",
+  "unnamed_source",
+];
 
 export type ReportingToneCopy = {
   labelEn: string;
@@ -14,71 +32,77 @@ export type ReportingToneCopy = {
   color: string;
 };
 
+const FLAG_META = SPECTRUM_TAGS.reporting_flags;
+
 export const REPORTING_TONE_META: Record<ReportingTone, ReportingToneCopy> = {
-  clickbait: {
-    labelEn: "Clickbait",
-    labelBn: "ক্লিকবেইট",
-    shortLabelEn: "Clickbait",
-    shortLabelBn: "ক্লিকবেইট",
+  sensational_headline: {
+    labelEn: FLAG_META.sensational_headline.label_en,
+    labelBn: FLAG_META.sensational_headline.label_bn,
+    shortLabelEn: "Sensational",
+    shortLabelBn: "চটকদার",
     color: "#C47A3A",
   },
-  mixed: {
-    labelEn: "Mixed",
-    labelBn: "মিশ্র",
-    shortLabelEn: "Mixed",
-    shortLabelBn: "মিশ্র",
+  unnamed_source: {
+    labelEn: FLAG_META.unnamed_source.label_en,
+    labelBn: FLAG_META.unnamed_source.label_bn,
+    shortLabelEn: "Unnamed",
+    shortLabelBn: "নামহীন",
     color: "#787880",
   },
-  factual: {
-    labelEn: "Factual",
-    labelBn: "তথ্যনির্ভর",
-    shortLabelEn: "Factual",
-    shortLabelBn: "তথ্য",
+  no_flags: {
+    labelEn: FLAG_META.no_flags.label_en,
+    labelBn: FLAG_META.no_flags.label_bn || "ফ্ল্যাগ নেই",
+    shortLabelEn: "No flags",
+    shortLabelBn: "ফ্ল্যাগ নেই",
     color: "#3D9A78",
   },
-  rumor: {
-    labelEn: "Rumor",
-    labelBn: "গুজব",
-    shortLabelEn: "Rumor",
-    shortLabelBn: "গুজব",
+  unverified_claim: {
+    labelEn: FLAG_META.unverified_claim.label_en,
+    labelBn: FLAG_META.unverified_claim.label_bn,
+    shortLabelEn: "Unverified",
+    shortLabelBn: "অযাচাই",
     color: "#C45A6A",
   },
 };
 
-const RUMOR_RE =
-  /\b(rumour|rumou?rs?|unverified|unconfirmed|allegedly|hearsay)\b|সূত্র\s*বলছে|সূত্র\s*আর\s*জানিয়েছে|গুজব|গুঞ্জন|যাচাই\s*হয়নি|যাচাই\s*হয়নি|অনিশ্চিত|কথিত/iu;
-
-const CLICKBAIT_RE =
-  /\b(you won'?t believe|shocking|unbelievable|jaw-?dropping|bombshell|must-?read|must-?see|exposed|shocker|outrage as|fury as)\b|[!?]{2,}|(?:চাঞ্চল্য|চাঞ্চল্যকর|হতবাক|অবাক করা|চমকপ্রদ|অবিশ্বাস্য|এক্সক্লুসিভ|ভাইরাল|ফাঁস)/iu;
-
 export function isRumorCoverageText(text: string): boolean {
-  return RUMOR_RE.test(text);
+  return isUnverifiedClaimText(text);
 }
 
 export function isClickbaitHeadline(text: string): boolean {
-  return CLICKBAIT_RE.test(text);
+  return isSensationalHeadlineText(text);
 }
 
-/** Rumor, then clickbait, then unnamed-source hedging; otherwise this piece reads as factual. */
+export function reportingFlagsForArticle(
+  article: Pick<StoryArticle, "headline" | "excerpt" | "sourceId" | "sourceName" | "isRumor">,
+): ReportingFlag[] {
+  const flags: ReportingFlag[] = [];
+  const blob = `${article.headline}\n${article.excerpt ?? ""}`;
+  if (article.isRumor || isUnverifiedClaimText(blob)) flags.push("unverified_claim");
+  if (isSensationalHeadlineText(article.headline)) flags.push("sensational_headline");
+  if (isUnnamedSourceText(blob)) flags.push("unnamed_source");
+  return flags;
+}
+
+/** Primary tag for the coverage bar (exclusive so segments sum to 100%). */
 export function reportingToneForArticle(
   article: Pick<StoryArticle, "headline" | "excerpt" | "sourceId" | "sourceName" | "isRumor">,
 ): ReportingTone {
-  if (article.isRumor) return "rumor";
-  const blob = `${article.headline}\n${article.excerpt ?? ""}`;
-  if (isRumorCoverageText(blob)) return "rumor";
-  if (isClickbaitHeadline(article.headline)) return "clickbait";
-  if (textHidesSourceName(blob)) return "mixed";
-  return "factual";
+  const flags = reportingFlagsForArticle(article);
+  if (flags.includes("unverified_claim")) return "unverified_claim";
+  if (flags.includes("sensational_headline")) return "sensational_headline";
+  if (flags.includes("unnamed_source")) return "unnamed_source";
+  return "no_flags";
 }
 
 export function reportingCounts(
   story: Pick<Story, "articles">,
 ): Record<ReportingTone, number> {
   const counts: Record<ReportingTone, number> = {
-    clickbait: 0,
-    mixed: 0,
-    factual: 0,
-    rumor: 0,
+    sensational_headline: 0,
+    unnamed_source: 0,
+    no_flags: 0,
+    unverified_claim: 0,
   };
   for (const article of story.articles) {
     counts[reportingToneForArticle(article)] += 1;
@@ -93,7 +117,12 @@ export type ReportingStats = {
   dominantPercent: number;
 };
 
-const DOMINANT_TIE_BREAK: ReportingTone[] = ["factual", "mixed", "clickbait", "rumor"];
+const DOMINANT_TIE_BREAK: ReportingTone[] = [
+  "no_flags",
+  "unnamed_source",
+  "sensational_headline",
+  "unverified_claim",
+];
 
 export function reportingStats(story: Pick<Story, "articles">): ReportingStats | null {
   if (story.articles.length === 0) return null;
@@ -104,7 +133,7 @@ export function reportingStats(story: Pick<Story, "articles">): ReportingStats |
     if (counts[tone] > best) best = counts[tone];
   }
   const dominantTone =
-    DOMINANT_TIE_BREAK.find((tone) => counts[tone] === best) ?? "mixed";
+    DOMINANT_TIE_BREAK.find((tone) => counts[tone] === best) ?? "unnamed_source";
   return {
     total,
     counts,

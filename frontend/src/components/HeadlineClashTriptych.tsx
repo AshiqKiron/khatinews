@@ -40,20 +40,20 @@ function buildSlots(articles: ArticleWithSource[]): Slot[] {
   return [
     {
       role: "establishment",
-      labelBn: "সরকারের পক্ষে",
-      labelEn: "Pro-government",
+      labelBn: "সরকারের প্রতি ইতিবাচক",
+      labelEn: "Favourable to government",
       article: establishment,
     },
     {
       role: "anchor",
-      labelBn: "নিরপেক্ষ / তথ্য",
-      labelEn: "Neutral anchor",
+      labelBn: "স্পষ্ট ঝোঁক নেই",
+      labelEn: "No clear lean",
       article: anchor,
     },
     {
       role: "opposition",
-      labelBn: "সরকারের বিপক্ষে",
-      labelEn: "Against the government",
+      labelBn: "সরকারের প্রতি সমালোচনামূলক",
+      labelEn: "Critical of government",
       article: opposition,
     },
   ];

@@ -7,27 +7,18 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from html import unescape
 from html.parser import HTMLParser
-from re import Pattern
 
 from app.models.source import Source
+from app.services.spectrum_tags import (
+    infer_government_perspective,
+    international_outlet_names,
+    is_unverified_claim_text,
+)
 
 PERSPECTIVE_VALUES = frozenset({"neutral", "establishment", "opposition", "international"})
 
-INTERNATIONAL_SOURCE_NAMES = frozenset(
-    {
-        "BBC Bangla",
-        "DW Bangla",
-        "Al Jazeera Bangla",
-        "Voice of America Bangla",
-        "Sangbad Pratidin",
-    }
-)
-
-RUMOR_RE: Pattern[str] = re.compile(
-    r"\b(rumour|rumou?rs?|unverified|unconfirmed|allegedly|hearsay)\b"
-    r"|সূত্র\s*বলছে|সূত্র\s*আর\s*জানিয়েছে|গুজব|গুঞ্জন|যাচাই\s*হয়নি|যাচাই\s*হয়নি|অনিশ্চিত|কথিত",
-    re.IGNORECASE,
-)
+# Overlay only — not a political stance. Keep in lockstep with spectrum_tags.json.
+INTERNATIONAL_SOURCE_NAMES = international_outlet_names()
 
 # First match wins. Section, tags, and feed URL are tried before the headline.
 # Earlier rows beat later ones, so "world cup" stays sports and a politics tag
@@ -162,77 +153,19 @@ def bias_score_to_perspective(bias_score: float | None) -> str:
     return "neutral"
 
 
-# Headline matches count twice so a buried excerpt does not flip a straight lead.
-_HEADLINE_WEIGHT = 2
-
-# For / against government from this piece's wording — not the newspaper's brand.
-_FOR_GOVERNMENT_RE: Pattern[str] = re.compile(
-    r"সরকারের\s*সাফল্য"
-    r"|সরকার(?:ের)?\s*(?:প্রশংসা|সফল)"
-    r"|প্রধান\s*উপদেষ্টার?\s*প্রশংসা"
-    r"|অন্তর্বর্তী(?:কালীন)?\s*সরকারের?\s*(?:সাফল্য|প্রশংসা)"
-    r"|সুষ্ঠু\s*ভোটের\s*(?:প্রস্তুতি|স্বার্থে)"
-    r"|জনকল্যাণমুখী"
-    r"|\bgovernment\s+(?:success|succeeds|achieves|defends)\b"
-    r"|\bhails?\s+(?:the\s+)?(?:interim\s+)?(?:government|chief\s+adviser)\b"
-    r"|\bpraises?\s+(?:the\s+)?(?:government|chief\s+adviser|yunus)\b"
-    r"|\bfair\s+(?:poll|election|vote)\b"
-    r"|\byunus\s+vows\b",
-    re.IGNORECASE,
-)
-
-_AGAINST_GOVERNMENT_RE: Pattern[str] = re.compile(
-    r"সরকারের\s*(?:বিরুদ্ধে|ব্যর্থতা|সমালোচনা|দুর্নীতি)"
-    r"|সরকার\s*(?:ব্যর্থ|পিছিয়ে)"
-    r"|তারিখ\s*পেছানোর\s*(?:প্রতিবাদ|চেষ্টা)"
-    r"|ভোট\s*আটকে"
-    r"|পদত্যাগের\s*দাবি"
-    r"|প্রধান\s*উপদেষ্টার?\s*সমালোচনা"
-    r"|অন্তর্বর্তী(?:কালীন)?\s*সরকারের?\s*(?:সমালোচনা|বিরুদ্ধে|ব্যর্থতা)"
-    r"|\bagainst\s+the\s+(?:interim\s+)?government\b"
-    r"|\bgovernment\s+(?:fails?|failed|failure|blamed|accused)\b"
-    r"|\bprotests?\s+against\b"
-    r"|\bdelay(?:s|ing|ed)?\s+(?:the\s+)?(?:election|vote|poll)\b"
-    r"|\bdemands?\s+(?:\w+\s+){0,3}resign"
-    r"|\bunder\s+fire\b"
-    r"|\bcriticizes?\s+(?:the\s+)?(?:government|chief\s+adviser|yunus)\b",
-    re.IGNORECASE,
-)
-
-
-def _lean_hit_score(pattern: Pattern[str], title: str, excerpt: str) -> int:
-    score = _HEADLINE_WEIGHT * len(pattern.findall(title))
-    if excerpt:
-        score += len(pattern.findall(excerpt))
-    return score
-
-
-def infer_government_perspective(title: str, excerpt: str | None = None) -> str:
-    """For / against / neutral from this article's headline and excerpt."""
-    body = excerpt or ""
-    for_score = _lean_hit_score(_FOR_GOVERNMENT_RE, title, body)
-    against_score = _lean_hit_score(_AGAINST_GOVERNMENT_RE, title, body)
-    if for_score > against_score:
-        return "establishment"
-    if against_score > for_score:
-        return "opposition"
-    return "neutral"
-
-
 def resolve_article_perspective(
     source: Source,
     title: str,
     excerpt: str | None = None,
 ) -> str:
-    """Score this article. Foreign desks stay international; domestic copy is not the outlet's brand."""
-    if source.name in INTERNATIONAL_SOURCE_NAMES:
-        return "international"
+    """Score stance from this article's wording. International is an overlay, not a stance."""
+    _ = source
     return infer_government_perspective(title, excerpt)
 
 
 def assess_rumor_coverage(title: str, excerpt: str | None) -> RumorAssessment:
     combined = f"{title}\n{excerpt or ''}"
-    if RUMOR_RE.search(combined):
+    if is_unverified_claim_text(combined):
         return RumorAssessment(is_rumor=True, reason="keyword")
     return RumorAssessment(is_rumor=False, reason=None)
 

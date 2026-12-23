@@ -4,9 +4,7 @@ import { YouVsPressThisWeek } from "@/components/profile/YouVsPressThisWeek";
 import type { LocalSpectrumStats, MediaOwnershipBreakdown } from "@/lib/reading-history";
 
 type Props = {
-  displayName: string;
   stats: LocalSpectrumStats;
-  showArticleCount: boolean;
   ownershipBreakdown: MediaOwnershipBreakdown;
   articleClicksEnabled: boolean;
   historyVersion: number;
@@ -85,38 +83,16 @@ function spectrumBullets(stats: LocalSpectrumStats): { key: string; text: string
 }
 
 export function ProfileLocalSpectrumSection({
-  displayName,
   stats,
-  showArticleCount,
   ownershipBreakdown,
   articleClicksEnabled,
   historyVersion,
   showOwnership = true,
 }: Props) {
   const bullets = spectrumBullets(stats);
-  const storyLabel = stats.storyCount === 1 ? "Story" : "Stories";
-  const articleLabel = stats.articleCount === 1 ? "Article" : "Articles";
 
   return (
-    <section className="space-y-4" aria-labelledby="local-spectrum-heading">
-      <h2 id="local-spectrum-heading" className="sr-only">
-        Local reading spectrum
-      </h2>
-      <div className="space-y-1">
-        <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-50 sm:text-3xl">
-          {displayName}
-        </h1>
-        <p className="text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
-          {stats.storyCount} {storyLabel}
-          {showArticleCount && stats.articleCount > 0 ? (
-            <>
-              <span aria-hidden> · </span>
-              {stats.articleCount} {articleLabel}
-            </>
-          ) : null}
-        </p>
-      </div>
-
+    <div className="space-y-4">
       <div className="space-y-2">
         {stats.storyCount > 0 ? (
           <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">You</p>
@@ -156,6 +132,6 @@ export function ProfileLocalSpectrumSection({
           variant="inline"
         />
       </div>
-    </section>
+    </div>
   );
 }

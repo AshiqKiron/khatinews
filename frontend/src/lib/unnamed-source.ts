@@ -1,3 +1,5 @@
+import { isUnnamedSourceText } from "@/lib/spectrum-matcher";
+
 /** One outlet's headline and excerpt, after the cluster is enriched. */
 export type UnnamedSourceOutlet = {
   sourceName: string;
@@ -14,18 +16,6 @@ export type UnnamedSourceAnalysis = {
   printedName: string[];
 };
 
-/**
- * Phrases that attribute a story to someone the paper does not name.
- * `সূত্রপাত` (origin) is not an unnamed source.
- */
-const UNNAMED_SOURCE_PATTERNS: RegExp[] = [
-  /সূত্র(?!পাত)/u,
-  /নাম\s*প্রকাশে\s*অনিচ্ছুক/u,
-  /সংশ্লিষ্ট/u,
-  /\bsources?\s+say(?:s|ing)?\b/iu,
-  /\bsources?\s+said\b/iu,
-];
-
 function countPhrase(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
@@ -33,7 +23,7 @@ function countPhrase(count: number, singular: string, plural: string): string {
 /** True when a headline or excerpt attributes the story to an unnamed source. */
 export function textHidesSourceName(text: string): boolean {
   if (!text.trim()) return false;
-  return UNNAMED_SOURCE_PATTERNS.some((pattern) => pattern.test(text));
+  return isUnnamedSourceText(text);
 }
 
 /** English sentence, e.g. "4 of 6 outlets attribute this to someone they don't name." */

@@ -21,15 +21,15 @@ const SPECTRUM_BUCKETS: SpectrumBucket[] = ["right", "left", "center"];
 
 /** BD government-spectrum labels for the all-topic L/C/R buckets. */
 export const BD_SPECTRUM_LABEL_EN: Record<SpectrumBucket, string> = {
-  left: "against-government",
-  center: "neutral",
-  right: "for-government",
+  left: "critical-of-government",
+  center: "no-clear-lean",
+  right: "favourable-to-government",
 };
 
 export const BD_SPECTRUM_LABEL_BN: Record<SpectrumBucket, string> = {
-  left: "সরকারের বিপক্ষে",
-  center: "নিরপেক্ষ",
-  right: "সরকারের পক্ষে",
+  left: "সরকারের প্রতি সমালোচনামূলক",
+  center: "স্পষ্ট ঝোঁক নেই",
+  right: "সরকারের প্রতি ইতিবাচক",
 };
 
 export type YouVsPressInsight = {

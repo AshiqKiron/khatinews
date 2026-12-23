@@ -6,7 +6,7 @@ type Props = {
   count?: number;
   countNoun?: "source" | "headline";
   className?: string;
-  /** Political stories use for / against government. */
+  /** Political stories use favourable / critical / no-lean. */
   spectrumMode?: "government";
 };
 

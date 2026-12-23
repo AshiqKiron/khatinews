@@ -144,7 +144,7 @@ export function isPoliticalStory(story: Pick<Story, "category" | "categoryBn">):
   return topicIdForStory(story as Story) === "politics";
 }
 
-/** Politics uses for / against government. Other topics use clickbait, mixed, factual, and rumor. */
+/** Politics uses favourable / critical / no-lean. Other topics use reporting flags. */
 export function coverageSpectrumModeForStory(
   story: Pick<Story, "category" | "categoryBn">,
 ): CoverageSpectrumMode {

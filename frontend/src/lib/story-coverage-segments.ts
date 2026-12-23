@@ -93,19 +93,25 @@ export function editorialSpectrumSegmentsForStory(story: Story): EditorialSpectr
     const counts = reportingCounts(story);
     return [
       buildEditorialSegment(
-        "factual",
-        counts.factual,
+        "no_flags",
+        counts.no_flags,
         total,
         "blue",
-        REPORTING_TONE_META.factual,
+        REPORTING_TONE_META.no_flags,
       ),
-      buildEditorialSegment("mixed", counts.mixed, total, "grey", REPORTING_TONE_META.mixed),
       buildEditorialSegment(
-        "clickbait",
-        counts.clickbait + counts.rumor,
+        "unnamed_source",
+        counts.unnamed_source,
+        total,
+        "grey",
+        REPORTING_TONE_META.unnamed_source,
+      ),
+      buildEditorialSegment(
+        "sensational_headline",
+        counts.sensational_headline + counts.unverified_claim,
         total,
         "tan",
-        REPORTING_TONE_META.clickbait,
+        REPORTING_TONE_META.sensational_headline,
       ),
     ];
   }

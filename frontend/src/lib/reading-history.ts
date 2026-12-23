@@ -439,28 +439,12 @@ function addMonths(d: Date, months: number): Date {
   return x;
 }
 
-function ordinalSuffix(day: number): string {
-  if (day >= 11 && day <= 13) return "th";
-  switch (day % 10) {
-    case 1:
-      return "st";
-    case 2:
-      return "nd";
-    case 3:
-      return "rd";
-    default:
-      return "th";
-  }
-}
-
-/** Sparse x-axis label for profile bar chart (EN, Ground News–style). */
+/** Sparse x-axis label for the profile bar chart (Bangla Gregorian date). */
 export function formatStoriesReadAxisLabel(date: Date, range: StoriesReadRange): string {
-  const day = date.getDate();
   if (range === "month") {
-    return date.toLocaleDateString("en-US", { month: "short" });
+    return date.toLocaleDateString("bn-BD", { month: "short" });
   }
-  const month = date.toLocaleDateString("en-US", { month: "short" });
-  return `${month} ${day}${ordinalSuffix(day)}`;
+  return date.toLocaleDateString("bn-BD", { month: "short", day: "numeric" });
 }
 
 function bucketStartForRange(date: Date, range: StoriesReadRange): Date {

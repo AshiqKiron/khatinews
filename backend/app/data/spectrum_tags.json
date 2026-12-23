@@ -1,0 +1,165 @@
+{
+  "current_administration": {
+    "en": ["prime minister", "tarique rahman"],
+    "bn": ["প্রধানমন্ত্রী", "তারেক রহমান"]
+  },
+  "matcher_guardrails": {
+    "skip_if_nearby_bn": ["বিরুদ্ধে অভিযান", "দমনে"],
+    "skip_if_nearby_en": ["crackdown", "anti-corruption", "anti corruption"],
+    "negation_en": ["not", "never", "no", "without", "denies", "denied", "deny"],
+    "negation_bn": ["না", "নয়", "নয়", "নন", "অস্বীকার"]
+  },
+  "political_stance": {
+    "favourable_to_government": {
+      "id": "establishment",
+      "label_en": "Favourable to government",
+      "label_bn": "সরকারের প্রতি ইতিবাচক",
+      "en": [
+        "government achieves",
+        "government succeeds",
+        "praise(s) the government",
+        "backs the government",
+        "welcomes move",
+        "supports reform",
+        "cabinet approves",
+        "successful rollout",
+        "positive sign"
+      ],
+      "bn": [
+        "সরকারের সাফল্য",
+        "সরকারের অর্জন",
+        "সরকারের প্রশংসা",
+        "সরকারকে স্বাগত",
+        "ইতিবাচক পদক্ষেপ",
+        "জনকল্যাণমুখী",
+        "উন্নয়নমূলক",
+        "সন্তোষ প্রকাশ"
+      ]
+    },
+    "critical_of_government": {
+      "id": "opposition",
+      "label_en": "Critical of government",
+      "label_bn": "সরকারের প্রতি সমালোচনামূলক",
+      "en": [
+        "criticize(s) the government",
+        "against the government",
+        "government fails",
+        "government blamed",
+        "accused of",
+        "under fire",
+        "protest(s) against",
+        "demand(s) resignation",
+        "slams cabinet",
+        "opposition warns"
+      ],
+      "bn": [
+        "সরকারের সমালোচনা",
+        "সরকারের বিরুদ্ধে",
+        "সরকার ব্যর্থ",
+        "ব্যর্থতার অভিযোগ",
+        "পদত্যাগের দাবি",
+        "বিক্ষোভ",
+        "হরতাল",
+        "অবরোধ",
+        "নিন্দা প্রকাশ",
+        "উদ্বেগ প্রকাশ"
+      ]
+    },
+    "no_clear_lean": {
+      "id": "neutral",
+      "label_en": "No clear lean",
+      "label_bn": "স্পষ্ট ঝোঁক নেই",
+      "rule": "tie_or_zero_score"
+    }
+  },
+  "source_overlay": {
+    "international_outlet": {
+      "label_en": "International outlet",
+      "label_bn": "আন্তর্জাতিক সংবাদমাধ্যম",
+      "outlets": [
+        "BBC Bangla",
+        "DW Bangla",
+        "Al Jazeera Bangla",
+        "Voice of America Bangla"
+      ]
+    }
+  },
+  "reporting_flags": {
+    "unverified_claim": {
+      "label_en": "Unverified claim",
+      "label_bn": "অযাচাইকৃত দাবি",
+      "en": [
+        "rumor",
+        "rumour",
+        "unverified",
+        "unconfirmed",
+        "allegedly",
+        "hearsay",
+        "disputed claim",
+        "not yet verified"
+      ],
+      "bn": [
+        "গুজব",
+        "গুঞ্জন",
+        "যাচাই হয়নি",
+        "যাচাই হয়নি",
+        "অনিশ্চিত",
+        "কথিত",
+        "অযাচাইকৃত",
+        "ভিত্তিহীন দাবি"
+      ]
+    },
+    "sensational_headline": {
+      "label_en": "Sensational headline",
+      "label_bn": "চটকদার শিরোনাম",
+      "en": [
+        "you won't believe",
+        "shocking",
+        "unbelievable",
+        "jaw-dropping",
+        "bombshell",
+        "must-read",
+        "must-see",
+        "shocker",
+        "fury as",
+        "outrage as"
+      ],
+      "bn": [
+        "চাঞ্চল্যকর",
+        "হতবাক",
+        "অবাক করা",
+        "চমকপ্রদ",
+        "অবিশ্বাস্য",
+        "তছনছ",
+        "কাঁপিয়ে দিল"
+      ],
+      "punctuation_regex": "[!?]{2,}"
+    },
+    "unnamed_source": {
+      "label_en": "Unnamed source",
+      "label_bn": "নাম প্রকাশ না করা সূত্র",
+      "en": [
+        "sources say",
+        "source says",
+        "sources said",
+        "unnamed sources",
+        "officials speaking on condition of anonymity"
+      ],
+      "bn": [
+        "সূত্র বলছে",
+        "সূত্র জানিয়েছে",
+        "সূত্র জানিয়েছে",
+        "সূত্র আরও জানিয়েছে",
+        "সূত্র আরও জানিয়েছে",
+        "নাম প্রকাশে অনিচ্ছুক",
+        "সংশ্লিষ্ট সূত্র"
+      ],
+      "exclude_bn": ["সূত্রপাত"]
+    },
+    "no_flags": {
+      "label_en": "No flags",
+      "label_bn": "ফ্ল্যাগ নেই",
+      "rule": "no_flag_matches"
+    }
+  }
+}

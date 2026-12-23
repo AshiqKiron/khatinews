@@ -14,7 +14,7 @@ type Props = {
 };
 
 function sideLabelBn(side: BlindspotReadingSide): string {
-  return side === "left" ? "সরকারের বিপক্ষে" : "সরকারের পক্ষে";
+  return side === "left" ? "সরকারের প্রতি সমালোচনামূলক" : "সরকারের প্রতি ইতিবাচক";
 }
 
 export function BlindspotReadingInsight({ historyVersion = 0 }: Props) {

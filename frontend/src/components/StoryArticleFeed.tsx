@@ -18,9 +18,14 @@ import {
 import {
   REPORTING_TONE_META,
   REPORTING_TONE_ORDER,
+  reportingFlagsForArticle,
   reportingToneForArticle,
   type ReportingTone,
 } from "@/lib/reporting-spectrum";
+import {
+  INTERNATIONAL_OUTLET_COPY,
+  isInternationalSourceName,
+} from "@/lib/spectrum-matcher";
 import { buildCoverageDigest, type CoverageDigestFilter } from "@/lib/source-digest";
 import { removalLineBn } from "@/lib/taken-down";
 
@@ -32,7 +37,7 @@ type Props = {
   articles: ArticleWithSource[];
   /** Story detail uses a quiet section label (counts live in coverage block + tabs). */
   headerMode?: HeaderMode;
-  /** Politics: government axis. Other stories: clickbait, mixed, factual, rumor. */
+  /** Politics: government stance. Other stories: reporting flags. */
   spectrumMode?: CoverageSpectrumMode;
 };
 
@@ -69,11 +74,10 @@ function ArticleFeedList({
     <ul className="divide-y divide-zinc-800/90 rounded-xl border border-zinc-800/90 bg-ink-900/30">
       {items.map((article) => {
         const reporting = spectrumMode === "reporting";
-        const tone = reporting ? reportingToneForArticle(article) : null;
-        const copy = tone
-          ? REPORTING_TONE_META[tone]
-          : spectrumCopy(article.perspective, "government");
-        const color = tone ? REPORTING_TONE_META[tone].color : PERSPECTIVE_META[article.perspective].color;
+        const flags = reporting ? reportingFlagsForArticle(article) : [];
+        const stanceCopy = spectrumCopy(article.perspective, "government");
+        const stanceColor = PERSPECTIVE_META[article.perspective].color;
+        const international = isInternationalSourceName(article.sourceName);
         const removedAt = article.removedAt;
         return (
           <li key={`${article.sourceId}-${article.url}`}>
@@ -103,12 +107,40 @@ function ArticleFeedList({
                       Removed
                     </span>
                   ) : (
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10px] font-medium leading-none"
-                      style={{ backgroundColor: `${color}28`, color }}
-                    >
-                      {copy.shortLabelEn}
-                    </span>
+                    <>
+                      {reporting
+                        ? flags.map((flag) => {
+                            const copy = REPORTING_TONE_META[flag];
+                            return (
+                              <span
+                                key={flag}
+                                className="rounded-full px-2 py-0.5 text-[10px] font-medium leading-none"
+                                style={{ backgroundColor: `${copy.color}28`, color: copy.color }}
+                              >
+                                {copy.shortLabelEn}
+                              </span>
+                            );
+                          })
+                        : (
+                            <span
+                              className="rounded-full px-2 py-0.5 text-[10px] font-medium leading-none"
+                              style={{ backgroundColor: `${stanceColor}28`, color: stanceColor }}
+                            >
+                              {stanceCopy.shortLabelEn}
+                            </span>
+                          )}
+                      {international ? (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10px] font-medium leading-none"
+                          style={{
+                            backgroundColor: `${INTERNATIONAL_OUTLET_COPY.color}28`,
+                            color: INTERNATIONAL_OUTLET_COPY.color,
+                          }}
+                        >
+                          {INTERNATIONAL_OUTLET_COPY.shortLabelEn}
+                        </span>
+                      ) : null}
+                    </>
                   )}
                 </div>
                 <SourceOwnershipLine ownership={article.mediaOwnership} className="mt-0.5" />
@@ -144,7 +176,12 @@ export function StoryArticleFeed({
   const [active, setActive] = useState<FilterId>("all");
   const counts = useMemo(() => countByPerspective(articles), [articles]);
   const toneCounts = useMemo(() => {
-    const next = { clickbait: 0, mixed: 0, factual: 0, rumor: 0 } as Record<ReportingTone, number>;
+    const next = {
+      sensational_headline: 0,
+      unnamed_source: 0,
+      no_flags: 0,
+      unverified_claim: 0,
+    } as Record<ReportingTone, number>;
     if (spectrumMode !== "reporting") return next;
     for (const article of articles) {
       next[reportingToneForArticle(article)] += 1;
@@ -208,7 +245,7 @@ export function StoryArticleFeed({
         aria-label={
           spectrumMode === "government"
             ? "Filter coverage by for or against government"
-            : "Filter coverage by clickbait, factual, rumor, and mixed"
+            : "Filter coverage by reporting flags"
         }
         className={`flex gap-1 overflow-x-auto border-b border-zinc-800/90 [-webkit-overflow-scrolling:touch] ${
           headerMode === "hero" ? "mt-5" : "mt-4"

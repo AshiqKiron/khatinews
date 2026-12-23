@@ -9,9 +9,9 @@ type Props = {
 
 function BiasBar({ stats }: { stats: MyNewsBiasStats }) {
   const segments = [
-    { key: "right" as const, label: "সরকারের পক্ষে", pct: stats.rightPct, className: "bg-[#3d5a80] text-white" },
-    { key: "center" as const, label: "নিরপেক্ষ", pct: stats.centerPct, className: "profile-bias-neutral" },
-    { key: "left" as const, label: "সরকারের বিপক্ষে", pct: stats.leftPct, className: "bg-[#8b3a3a] text-white" },
+    { key: "right" as const, label: "সরকারের প্রতি ইতিবাচক", pct: stats.rightPct, className: "bg-[#3d5a80] text-white" },
+    { key: "center" as const, label: "স্পষ্ট ঝোঁক নেই", pct: stats.centerPct, className: "profile-bias-neutral" },
+    { key: "left" as const, label: "সরকারের প্রতি সমালোচনামূলক", pct: stats.leftPct, className: "bg-[#8b3a3a] text-white" },
   ].filter((segment) => segment.pct > 0);
 
   if (segments.length === 0) {
@@ -46,14 +46,14 @@ function BreakdownList({ stats, trackArticles }: { stats: MyNewsBiasStats; track
     lines.push({
       key: "left-stories",
       count: stats.leftStories,
-      textBn: "টি রাজনৈতিক খবর সরকারের বিপক্ষে।",
+      textBn: "টি রাজনৈতিক খবর সরকারের প্রতি সমালোচনামূলক।",
     });
   }
   if (stats.rightStories > 0) {
     lines.push({
       key: "right-stories",
       count: stats.rightStories,
-      textBn: "টি রাজনৈতিক খবর সরকারের পক্ষে।",
+      textBn: "টি রাজনৈতিক খবর সরকারের প্রতি ইতিবাচক।",
     });
   }
 
@@ -62,14 +62,14 @@ function BreakdownList({ stats, trackArticles }: { stats: MyNewsBiasStats; track
       lines.push({
         key: "left-articles",
         count: stats.leftArticles,
-        textBn: "টি সরকারের বিপক্ষে আউটলেট লিংক খুলেছেন।",
+        textBn: "টি সমালোচনামূলক আউটলেট লিংক খুলেছেন।",
       });
     }
     if (stats.rightArticles > 0) {
       lines.push({
         key: "right-articles",
         count: stats.rightArticles,
-        textBn: "টি সরকারের পক্ষে আউটলেট লিংক খুলেছেন।",
+        textBn: "টি ইতিবাচক আউটলেট লিংক খুলেছেন।",
       });
     }
   }
@@ -94,22 +94,10 @@ function BreakdownList({ stats, trackArticles }: { stats: MyNewsBiasStats; track
 
 export function ProfilePoliticalBiasSection({ stats, historyVersion, trackArticles }: Props) {
   return (
-    <section className="space-y-4" aria-labelledby="political-bias-heading">
-      <header className="space-y-1">
-        <h2
-          id="political-bias-heading"
-          className="font-bengali text-base font-semibold text-zinc-900 dark:text-zinc-50 sm:text-lg"
-        >
-          রাজনৈতিক বায়াস
-        </h2>
-        <p className="font-bengali text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-          এই ডিভাইসে খুলে পড়া রাজনৈতিক খবর — সরকারের পক্ষে, নিরপেক্ষ ও বিপক্ষে কতটা কভারেজ দেখেছেন।
-        </p>
-      </header>
-
+    <div className="space-y-4">
       <BiasBar stats={stats} />
       <BlindspotReadingInsight historyVersion={historyVersion} />
       <BreakdownList stats={stats} trackArticles={trackArticles} />
-    </section>
+    </div>
   );
 }

@@ -115,7 +115,7 @@ export function HeadlinesByPerspective({
       <div>
         <p className="text-xs uppercase tracking-widest text-zinc-500">Headlines by side</p>
         <p className="mt-1 text-sm text-zinc-400">
-          কোন শিরোনাম সরকারের পক্ষে, কোনগুলো বিপক্ষে — ঝুঁক অনুযায়ী আলাদা
+          কোন শিরোনাম সরকারের প্রতি ইতিবাচক, কোনগুলো সমালোচনামূলক — ঝুঁক অনুযায়ী আলাদা
         </p>
       </div>
       {sections.map(({ perspective, items }) => {

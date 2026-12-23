@@ -39,7 +39,7 @@ function ReportingToneComparison({ story, articles = [] }: Props) {
   if (tones.length === 0) {
     return (
       <p className="text-sm text-zinc-500">
-        Not enough coverage yet to sort this story into clickbait, mixed, factual, and rumor.
+        Not enough coverage yet to sort this story into reporting flags.
       </p>
     );
   }

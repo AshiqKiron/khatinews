@@ -30,7 +30,7 @@ export type StoryArticle = {
   parentName?: string | null;
   parentUrl?: string | null;
   imageUrl?: string;
-  /** API rumor flag. Non-political coverage puts these in the rumor bucket. */
+  /** API rumor flag. Non-political coverage puts these in the unverified-claim flag. */
   isRumor?: boolean;
   /** When the outlet deleted the page, or it started returning 404. */
   removedAt?: string;
@@ -245,7 +245,7 @@ const DEMO_STORIES_BASE: Story[] = [
       },
       {
         sourceId: "samakal",
-        headline: "রাজপথ উত্তাল, তারিখ পেছানোর প্রতিবাদে মিছিল",
+        headline: "রাজপথ উত্তাল, সরকারের সমালোচনা ও বিক্ষোভ",
         url: "https://samakal.com/politics/walkback-line-preview",
         excerpt:
           "নেতাকর্মীরা বলছেন, এই সিদ্ধান্ত ভোটের ওপর আস্থা ভাঙবে। অন্যদিকে কমিশনের মুখপাত্র বলেন, আসনভিত্তিক প্রস্তুতি শেষ হলেই তারিখ চূড়ান্ত হবে।",
@@ -253,7 +253,7 @@ const DEMO_STORIES_BASE: Story[] = [
       },
       {
         sourceId: "jugantor",
-        headline: "সুষ্ঠু ভোটের প্রস্তুতিতেই সময়সূচি পর্যালোচনা",
+        headline: "সরকারের প্রশংসা, সুষ্ঠু ভোটের প্রস্তুতিতেই সময়সূচি পর্যালোচনা",
         url: "https://www.jugantor.com/politics/walkback-line-preview",
         excerpt:
           "সরকারি দলের নেতারা পর্যালোচনাকে সুষ্ঠু ভোটের প্রস্তুতি বলছেন। নাম প্রকাশে অনিচ্ছুক একটি সূত্র জানায়, মন্ত্রিসভা এখনো কোনো তারিখ বদলের সিদ্ধান্ত নেয়নি।",
@@ -697,14 +697,14 @@ const DEMO_STORIES_BASE: Story[] = [
     articles: [
       {
         sourceId: "jugantor",
-        headline: "সুষ্ঠু ভোটের স্বার্থে সময়সূচি পর্যালোচনা করছে কমিশন",
+        headline: "সরকারের সাফল্য, সময়সূচি পর্যালোচনা করছে কমিশন",
         url: "https://www.jugantor.com/politics/ec-poll-schedule",
         excerpt: "সরকারি সূত্র বলছে, আসনভিত্তিক প্রস্তুতি শেষ করেই তারিখ চূড়ান্ত হবে।",
         publishedAt: "2026-10-03T08:10:00Z",
       },
       {
         sourceId: "samakal",
-        headline: "তারিখ পেছানোর চেষ্টা, সময়সূচি এখনই প্রকাশ করুক কমিশন",
+        headline: "সরকারের সমালোচনা, পদত্যাগের দাবি — সময়সূচি এখনই প্রকাশ করুক কমিশন",
         url: "https://samakal.com/politics/ec-poll-schedule",
         excerpt: "নাম প্রকাশে অনিচ্ছুক এক বিরোধী নেতা বলছেন, পর্যালোচনার নামে ভোট আটকে রাখা হচ্ছে।",
         publishedAt: "2026-10-03T07:40:00Z",

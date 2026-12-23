@@ -66,10 +66,10 @@ export const ECHO_CHAMBER_BAND_LABEL_BN: Record<EchoChamberBand, string> = {
 };
 
 const SKIPPED_SIDE_EN: Record<Perspective, string> = {
-  establishment: "for-government",
-  opposition: "against-government",
-  neutral: "neutral",
-  international: "international",
+  establishment: "favourable-to-government",
+  opposition: "critical-of-government",
+  neutral: "no-clear-lean",
+  international: "international-outlet",
 };
 
 function clamp(value: number, min: number, max: number): number {

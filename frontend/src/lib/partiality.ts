@@ -2,15 +2,13 @@ import { coverageCounts, enrichArticles } from "@/lib/coverage";
 import { type Story } from "@/lib/demo-data";
 import {
   biasScoreToPerspective,
-  PERSPECTIVE_META,
+  GOVERNMENT_SPECTRUM_ORDER,
   spectrumCopy,
   type Perspective,
 } from "@/lib/perspectives";
 
-/** Perspective buckets we expect in a well-rounded cluster. */
-export const COVERAGE_PERSPECTIVES: Perspective[] = (
-  Object.keys(PERSPECTIVE_META) as Perspective[]
-).sort((a, b) => PERSPECTIVE_META[a].order - PERSPECTIVE_META[b].order);
+/** Stance buckets we expect in a well-rounded political cluster. International is overlay-only. */
+export const COVERAGE_PERSPECTIVES: Perspective[] = [...GOVERNMENT_SPECTRUM_ORDER];
 
 const MIN_ARTICLES_FOR_PARTIALITY = 2;
 
