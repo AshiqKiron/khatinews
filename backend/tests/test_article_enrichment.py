@@ -1,11 +1,17 @@
 from types import SimpleNamespace
 
 from app.services.article_enrichment import (
+    TopicGuess,
+    apply_topic_to_cluster,
     assess_rumor_coverage,
     infer_government_perspective,
     infer_story_topic,
     resolve_article_perspective,
     strip_html_to_text,
+)
+from app.services.spectrum_tags import (
+    is_sensational_headline_text,
+    is_unverified_claim_text,
 )
 from app.services.rss_parser import _parse_feed_body
 
@@ -182,3 +188,79 @@ def test_critical_collocation_skip_campaign_against() -> None:
         == "neutral"
     )
     assert infer_government_perspective("সরকারের বিরুদ্ধে বিক্ষোভ হয়েছে রাজধানীতে") == "opposition"
+
+
+def test_economy_section_beats_government_in_headline() -> None:
+    guess = infer_story_topic(
+        title="সরকার নতুন কর ঘোষণা",
+        section="অর্থনীতি",
+        tags=("politics",),
+        feed_url=None,
+    )
+    assert guess.topic_id == "economy"
+
+
+def test_headline_budget_with_sarkar_is_economy_when_no_section() -> None:
+    guess = infer_story_topic(
+        title="সরকার বাজেট ঘোষণা করেছে",
+        section=None,
+        tags=(),
+        feed_url=None,
+    )
+    assert guess.topic_id == "economy"
+
+
+def test_headline_keywords_skipped_when_unmatched_section_exists() -> None:
+    guess = infer_story_topic(
+        title="সরকার বাজেট ঘোষণা করেছে",
+        section="জাতীয়",
+        tags=(),
+        feed_url=None,
+    )
+    assert guess.topic_id == "news"
+
+
+def test_economy_policy_story_has_no_government_stance() -> None:
+    outlet = _source()
+    assert (
+        resolve_article_perspective(
+            outlet,
+            "সরকারের সাফল্য, বাজেটে নতুন কর",
+            None,
+            topic_id="economy",
+        )
+        == "neutral"
+    )
+
+
+def test_economy_cluster_is_not_upgraded_to_politics() -> None:
+    cluster = SimpleNamespace(topic_id="economy", category="Economy", category_bn="অর্থনীতি")
+    apply_topic_to_cluster(cluster, TopicGuess("politics", "Politics", "রাজনীতি"))
+    assert cluster.topic_id == "economy"
+
+
+def test_share_manipulation_through_rumour_is_not_unverified_claim() -> None:
+    headline = "গুজব ছড়িয়ে শেয়ার কারসাজি"
+    assert is_unverified_claim_text(headline) is False
+    assessment = assess_rumor_coverage(headline, None)
+    assert assessment.is_rumor is False
+
+
+def test_spreading_rumour_that_something_happened_is_unverified() -> None:
+    assert is_unverified_claim_text("গুজব ছড়াচ্ছে যে কিছু ঘটেছে") is True
+
+
+def test_celebrity_gunjon_is_unverified_claim() -> None:
+    assert is_unverified_claim_text("নায়কের বিয়ে নিয়ে গুঞ্জন") is True
+
+
+def test_quoted_film_title_is_not_unverified_or_sensational() -> None:
+    assert is_unverified_claim_text("নতুন ছবি ‘গুজব’ মুক্তি পেয়েছে") is False
+    assert is_sensational_headline_text('New film titled "Shocking" hits cinemas') is False
+    assert is_sensational_headline_text("New film titled Shocking hits cinemas") is False
+
+
+def test_shocking_fall_is_sensational_plain_market_crash_is_not() -> None:
+    assert is_sensational_headline_text("Shocking fall in share prices") is True
+    assert is_sensational_headline_text("Market crashes as investors sell") is False
+    assert is_sensational_headline_text("শেয়ার বাজার পতন") is False

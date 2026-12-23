@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { FactualityDistributionPanel } from "@/components/profile/FactualityDistributionPanel";
 import { computeFactualityDistribution, readReadingHistory } from "@/lib/reading-history";
@@ -11,15 +11,24 @@ type Props = {
   variant?: "panel" | "inline";
 };
 
+const EMPTY_HISTORY = { storyReads: [], articleClicks: [] };
+
 export function FactualityDistributionSection({
   historyVersion = 0,
   includeArticleClicks,
   variant = "panel",
 }: Props) {
+  const [historyReady, setHistoryReady] = useState(false);
+
+  useEffect(() => {
+    setHistoryReady(true);
+  }, []);
+
   const distribution = useMemo(() => {
     void historyVersion;
-    return computeFactualityDistribution(readReadingHistory(), { includeArticleClicks });
-  }, [historyVersion, includeArticleClicks]);
+    const history = historyReady ? readReadingHistory() : EMPTY_HISTORY;
+    return computeFactualityDistribution(history, { includeArticleClicks });
+  }, [historyReady, historyVersion, includeArticleClicks]);
 
   return (
     <FactualityDistributionPanel

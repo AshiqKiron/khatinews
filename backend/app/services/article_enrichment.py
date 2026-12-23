@@ -10,9 +10,14 @@ from html.parser import HTMLParser
 
 from app.models.source import Source
 from app.services.spectrum_tags import (
+    TOPIC_NEWS,
+    TOPIC_OPINION,
+    TOPIC_POLITICS,
+    first_matching_topic_id,
     infer_government_perspective,
     international_outlet_names,
     is_unverified_claim_text,
+    topic_labels,
 )
 
 PERSPECTIVE_VALUES = frozenset({"neutral", "establishment", "opposition", "international"})
@@ -20,46 +25,9 @@ PERSPECTIVE_VALUES = frozenset({"neutral", "establishment", "opposition", "inter
 # Overlay only — not a political stance. Keep in lockstep with spectrum_tags.json.
 INTERNATIONAL_SOURCE_NAMES = international_outlet_names()
 
-# First match wins. Section, tags, and feed URL are tried before the headline.
-# Earlier rows beat later ones, so "world cup" stays sports and a politics tag
-# beats a world tag on the same item.
-TOPIC_KEYWORDS: dict[str, tuple[str, str, str]] = {
-    "economy": (
-        "Economy",
-        "অর্থনীতি",
-        r"business|econom|finance|trade|market|\bbanks?\b|অর্থনীতি|বাণিজ্য|শেয়ার|বাজার|ব্যাংক|অর্থ-বাণিজ্য",
-    ),
-    "politics": ("Politics", "রাজনীতি", r"politic|election|parliament|vote|রাজনীতি|নির্বাচন|সংসদ|মন্ত্রী"),
-    "environment": (
-        "Environment",
-        "পরিবেশ",
-        r"climate|environment|flood|cyclone|weather|পরিবেশ|জলবায়ু|জলবায়ু|বন্যা|আবহাওয়া|আবহাওয়া",
-    ),
-    "sports": ("Sports", "খেলা", r"sport|cricket|football|match|cup|খেলা|ক্রিকেট|ফুটবল|বিশ্বকাপ"),
-    "crime": (
-        "Crime",
-        "অপরাধ",
-        r"\bcrime\b|\bcourt\b|law-courts|আইন\s*ও\s*অপরাধ|আদালত|অপরাধ|মামলা",
-    ),
-    "world": (
-        "World",
-        "আন্তর্জাতিক",
-        r"\bworld\b|foreign affairs|\binternational\b|আন্তর্জাতিক|বিশ্ব\s*সংবাদ|(?<![\u0980-\u09FF])বিশ্ব(?!বিদ্যালয়|বিদ্যালয়|কাপ)",
-    ),
-    "education": ("Education", "শিক্ষা", r"\beducation\b|\bcampus\b|শিক্ষা|ভর্তি"),
-    "technology": (
-        "Technology",
-        "প্রযুক্তি",
-        r"\btechnology\b|\btech\b|\bscience\b|তথ্যপ্রযুক্তি|প্রযুক্তি|বিজ্ঞান",
-    ),
-    "entertainment": ("Entertainment", "বিনোদন", r"showtime|\bentertainment\b|বিনোদন"),
-    "health": ("Health", "স্বাস্থ্য", r"\bhealth|স্বাস্থ্য"),
-    "energy": ("Energy", "জ্বালানি", r"energy|জ্বালানি|বিদ্যুৎ"),
-    "opinion": ("Opinion", "মতামত", r"\bopinion\b|\beditorial\b|মতামত"),
-}
-
 # Above news so a later article can replace a generic label.
-# Existing order stays: sports < environment < economy < politics.
+# Politics must not replace Economy: a budget desk stays economy even if
+# a later headline mentions সরকার.
 _TOPIC_PRIORITY: dict[str, int] = {
     "news": 0,
     "opinion": 1,
@@ -75,6 +43,8 @@ _TOPIC_PRIORITY: dict[str, int] = {
     "economy": 30,
     "politics": 40,
 }
+
+_DO_NOT_UPGRADE: frozenset[tuple[str, str]] = frozenset({("economy", "politics")})
 
 MAX_BODY_CHARS = 50_000
 
@@ -157,9 +127,13 @@ def resolve_article_perspective(
     source: Source,
     title: str,
     excerpt: str | None = None,
+    *,
+    topic_id: str | None = None,
 ) -> str:
-    """Score stance from this article's wording. International is an overlay, not a stance."""
+    """Score stance from this article's wording. Non-political topics stay unleaned."""
     _ = source
+    if topic_id is not None and topic_id != TOPIC_POLITICS:
+        return "neutral"
     return infer_government_perspective(title, excerpt)
 
 
@@ -170,13 +144,16 @@ def assess_rumor_coverage(title: str, excerpt: str | None) -> RumorAssessment:
     return RumorAssessment(is_rumor=False, reason=None)
 
 
+def _guess_for_topic_id(topic_id: str) -> TopicGuess:
+    category, category_bn = topic_labels(topic_id)
+    return TopicGuess(topic_id=topic_id, category=category, category_bn=category_bn)
+
+
 def _match_topic(haystack: str) -> TopicGuess | None:
-    if not haystack.strip():
+    topic_id = first_matching_topic_id(haystack)
+    if topic_id is None:
         return None
-    for topic_id, (category, category_bn, pattern) in TOPIC_KEYWORDS.items():
-        if re.search(pattern, haystack, re.IGNORECASE):
-            return TopicGuess(topic_id=topic_id, category=category, category_bn=category_bn)
-    return None
+    return _guess_for_topic_id(topic_id)
 
 
 def infer_story_topic(
@@ -186,15 +163,37 @@ def infer_story_topic(
     tags: tuple[str, ...],
     feed_url: str | None,
 ) -> TopicGuess:
-    """Prefer the outlet's RSS section over words in the headline."""
-    meta = " ".join(part for part in (section, " ".join(tags), feed_url) if part)
+    """A matching RSS section is final. Headline keywords run only when there is no section.
+
+    If the section or feed URL itself is opinion, that wins so an economy column
+    is not filed as a news report.
+    """
+    section_text = (section or "").strip()
+    feed = (feed_url or "").strip()
+    section_blob = " ".join(part for part in (section_text, feed) if part)
+    if section_blob:
+        opinion_id = first_matching_topic_id(section_blob, only=frozenset({TOPIC_OPINION}))
+        if opinion_id is not None:
+            return _guess_for_topic_id(opinion_id)
+
+    if section_text:
+        from_section = _match_topic(section_text)
+        if from_section is not None:
+            return from_section
+        meta = " ".join(part for part in (" ".join(tags), feed) if part)
+        from_meta = _match_topic(meta)
+        if from_meta is not None:
+            return from_meta
+        return _guess_for_topic_id(TOPIC_NEWS)
+
+    meta = " ".join(part for part in (" ".join(tags), feed) if part)
     from_meta = _match_topic(meta)
     if from_meta is not None:
         return from_meta
     from_title = _match_topic(title)
     if from_title is not None:
         return from_title
-    return TopicGuess(topic_id="news", category="News", category_bn="সংবাদ")
+    return _guess_for_topic_id(TOPIC_NEWS)
 
 
 def apply_topic_to_cluster(cluster, guess: TopicGuess) -> None:
@@ -203,7 +202,10 @@ def apply_topic_to_cluster(cluster, guess: TopicGuess) -> None:
         cluster.category = guess.category
         cluster.category_bn = guess.category_bn
         return
-    if _TOPIC_PRIORITY.get(guess.topic_id, 0) > _TOPIC_PRIORITY.get(cluster.topic_id or "news", 0):
+    current = cluster.topic_id or "news"
+    if (current, guess.topic_id) in _DO_NOT_UPGRADE:
+        return
+    if _TOPIC_PRIORITY.get(guess.topic_id, 0) > _TOPIC_PRIORITY.get(current, 0):
         cluster.topic_id = guess.topic_id
         cluster.category = guess.category
         cluster.category_bn = guess.category_bn

@@ -12,16 +12,16 @@ export type { ReportingFlag, ReportingTone };
 
 /** How a non-political story is tagged. Multi-badge flags; bar uses one primary. */
 export const REPORTING_TONE_ORDER: ReportingTone[] = [
-  "sensational_headline",
-  "unnamed_source",
-  "no_flags",
   "unverified_claim",
+  "unnamed_source",
+  "sensational_headline",
+  "no_flags",
 ];
 
 export const REPORTING_FLAG_ORDER: ReportingFlag[] = [
   "unverified_claim",
-  "sensational_headline",
   "unnamed_source",
+  "sensational_headline",
 ];
 
 export type ReportingToneCopy = {
@@ -35,33 +35,33 @@ export type ReportingToneCopy = {
 const FLAG_META = SPECTRUM_TAGS.reporting_flags;
 
 export const REPORTING_TONE_META: Record<ReportingTone, ReportingToneCopy> = {
-  sensational_headline: {
-    labelEn: FLAG_META.sensational_headline.label_en,
-    labelBn: FLAG_META.sensational_headline.label_bn,
-    shortLabelEn: "Sensational",
-    shortLabelBn: "চটকদার",
-    color: "#C47A3A",
+  unverified_claim: {
+    labelEn: FLAG_META.unverified_claim.label_en,
+    labelBn: FLAG_META.unverified_claim.label_bn,
+    shortLabelEn: "Unverified",
+    shortLabelBn: "অযাচাইকৃত",
+    color: "#E67A22",
   },
   unnamed_source: {
     labelEn: FLAG_META.unnamed_source.label_en,
     labelBn: FLAG_META.unnamed_source.label_bn,
     shortLabelEn: "Unnamed",
-    shortLabelBn: "নামহীন",
-    color: "#787880",
+    shortLabelBn: "নামহীন সূত্র",
+    color: "#D4A017",
+  },
+  sensational_headline: {
+    labelEn: FLAG_META.sensational_headline.label_en,
+    labelBn: FLAG_META.sensational_headline.label_bn,
+    shortLabelEn: "Sensational",
+    shortLabelBn: "চটকদার",
+    color: "#8B5CF6",
   },
   no_flags: {
     labelEn: FLAG_META.no_flags.label_en,
     labelBn: FLAG_META.no_flags.label_bn || "ফ্ল্যাগ নেই",
     shortLabelEn: "No flags",
     shortLabelBn: "ফ্ল্যাগ নেই",
-    color: "#3D9A78",
-  },
-  unverified_claim: {
-    labelEn: FLAG_META.unverified_claim.label_en,
-    labelBn: FLAG_META.unverified_claim.label_bn,
-    shortLabelEn: "Unverified",
-    shortLabelBn: "অযাচাই",
-    color: "#C45A6A",
+    color: "#787880",
   },
 };
 
@@ -79,8 +79,8 @@ export function reportingFlagsForArticle(
   const flags: ReportingFlag[] = [];
   const blob = `${article.headline}\n${article.excerpt ?? ""}`;
   if (article.isRumor || isUnverifiedClaimText(blob)) flags.push("unverified_claim");
-  if (isSensationalHeadlineText(article.headline)) flags.push("sensational_headline");
   if (isUnnamedSourceText(blob)) flags.push("unnamed_source");
+  if (isSensationalHeadlineText(article.headline)) flags.push("sensational_headline");
   return flags;
 }
 
@@ -99,10 +99,10 @@ export function reportingCounts(
   story: Pick<Story, "articles">,
 ): Record<ReportingTone, number> {
   const counts: Record<ReportingTone, number> = {
-    sensational_headline: 0,
-    unnamed_source: 0,
-    no_flags: 0,
     unverified_claim: 0,
+    unnamed_source: 0,
+    sensational_headline: 0,
+    no_flags: 0,
   };
   for (const article of story.articles) {
     counts[reportingToneForArticle(article)] += 1;

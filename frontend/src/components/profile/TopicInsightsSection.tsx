@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { ProfileHorizontalBars } from "@/components/profile/ProfileHorizontalBars";
 import { computeTopicReadingBreakdown, readReadingHistory } from "@/lib/reading-history";
@@ -9,6 +9,8 @@ import { computeTopicReadingBreakdown, readReadingHistory } from "@/lib/reading-
 type Props = {
   historyVersion?: number;
 };
+
+const EMPTY_HISTORY = { storyReads: [], articleClicks: [] };
 
 function CompassIcon({ className }: { className?: string }) {
   return (
@@ -30,14 +32,21 @@ function CompassIcon({ className }: { className?: string }) {
 }
 
 export function TopicInsightsSection({ historyVersion = 0 }: Props) {
+  const [historyReady, setHistoryReady] = useState(false);
+
+  useEffect(() => {
+    setHistoryReady(true);
+  }, []);
+
   const breakdown = useMemo(() => {
     void historyVersion;
-    return computeTopicReadingBreakdown(readReadingHistory());
-  }, [historyVersion]);
+    const history = historyReady ? readReadingHistory() : EMPTY_HISTORY;
+    return computeTopicReadingBreakdown(history);
+  }, [historyReady, historyVersion]);
 
   const rows = breakdown.rows.map((row) => ({
     key: row.topicId,
-    label: row.labelEn,
+    label: row.labelBn,
     labelBn: row.labelBn,
     pct: row.pct,
     count: row.count,
@@ -47,7 +56,7 @@ export function TopicInsightsSection({ historyVersion = 0 }: Props) {
   const topTopic = breakdown.rows[0];
 
   return (
-    <section className="profile-panel" aria-label="Topics you care about">
+    <section className="profile-panel" aria-label="আপনার পছন্দের বিষয়">
       <div className="profile-panel__header flex items-center gap-2.5 px-4 py-3">
         <CompassIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
         <div>
@@ -59,8 +68,7 @@ export function TopicInsightsSection({ historyVersion = 0 }: Props) {
       <div className="px-4 py-5">
         <ProfileHorizontalBars
           rows={rows}
-          emptyMessage="Open story pages on khatinews.com to see which topics you read most."
-          emptyMessageBn="কোন বিষয়ে বেশি পড়ছেন তা দেখতে স্টোরি পেজ খুলুন।"
+          emptyMessage="কোন বিষয়ে বেশি পড়ছেন তা দেখতে স্টোরি পেজ খুলুন।"
         />
         {topTopic ? (
           <p className="mt-4 font-bengali text-sm text-zinc-600 dark:text-zinc-400">

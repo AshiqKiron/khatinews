@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { OutboundLink } from "@/components/OutboundLink";
 import { PerspectiveSectionHeader } from "@/components/PerspectiveSectionHeader";
+import { ReportingFlagBadges } from "@/components/ReportingFlagBadges";
 import { SourceOwnershipLine } from "@/components/SourceOwnershipLine";
 import type { ArticleWithSource } from "@/lib/coverage";
 import { recordArticleClick } from "@/lib/reading-history";
@@ -18,6 +19,8 @@ type Props = {
   className?: string;
   /** Skip outer title and per-bucket headers (headline list only). */
   listOnly?: boolean;
+  /** Non-politics: unverified / unnamed / sensational chips; omit when none match. */
+  showReportingFlags?: boolean;
 };
 
 const PERSPECTIVE_ORDER = (Object.keys(PERSPECTIVE_META) as Perspective[]).sort(
@@ -41,13 +44,22 @@ export function groupArticlesByPerspective(
   return grouped;
 }
 
-function HeadlineList({ items, storySlug }: { items: ArticleWithSource[]; storySlug?: string }) {
+function HeadlineList({
+  items,
+  storySlug,
+  showReportingFlags = false,
+}: {
+  items: ArticleWithSource[];
+  storySlug?: string;
+  showReportingFlags?: boolean;
+}) {
   return (
     <ul className="divide-y divide-zinc-800/80">
       {items.map((article) => (
         <li key={article.url} className="px-4 py-3">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium text-zinc-300">{article.sourceName}</span>
+            {showReportingFlags ? <ReportingFlagBadges article={article} /> : null}
             <span className="text-[10px] uppercase tracking-wide text-zinc-600">
               {article.factuality}
             </span>
@@ -85,6 +97,7 @@ export function HeadlinesByPerspective({
   perspectives,
   className,
   listOnly = false,
+  showReportingFlags = false,
 }: Props) {
   const sections = useMemo(() => {
     const grouped = groupArticlesByPerspective(articles);
@@ -107,7 +120,9 @@ export function HeadlinesByPerspective({
 
   if (listOnly) {
     const items = sections.flatMap((section) => section.items);
-    return <HeadlineList items={items} storySlug={storySlug} />;
+    return (
+      <HeadlineList items={items} storySlug={storySlug} showReportingFlags={showReportingFlags} />
+    );
   }
 
   return (
@@ -133,7 +148,7 @@ export function HeadlinesByPerspective({
                 countNoun="headline"
               />
             </div>
-            <HeadlineList items={items} storySlug={storySlug} />
+            <HeadlineList items={items} storySlug={storySlug} showReportingFlags={showReportingFlags} />
           </div>
         );
       })}

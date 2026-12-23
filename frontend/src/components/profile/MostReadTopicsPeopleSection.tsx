@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { formatIntegerBn } from "@/lib/bn-numerals";
 import {
   computeMostReadPeople,
   computeMostReadSubjects,
@@ -20,8 +21,7 @@ type Props = {
 };
 
 function formatArticleCount(count: number): string {
-  if (count === 1) return "1 Article";
-  return `${count} Articles`;
+  return `${formatIntegerBn(count)}টি আর্টিকেল`;
 }
 
 function SubjectList({ rows }: { rows: MostReadSubjectRow[] }) {
@@ -42,9 +42,8 @@ function SubjectList({ rows }: { rows: MostReadSubjectRow[] }) {
             className="min-w-0 text-sm font-medium text-zinc-900 hover:text-accent dark:text-zinc-100"
           >
             <span className="font-bengali">{row.labelBn}</span>
-            <span className="mt-0.5 block text-xs font-normal text-zinc-500">{row.labelEn}</span>
           </Link>
-          <span className="shrink-0 text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
+          <span className="font-bengali shrink-0 text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
             {formatArticleCount(row.articleCount)}
           </span>
         </li>
@@ -68,9 +67,8 @@ function PeopleList({ rows }: { rows: MostReadPeopleRow[] }) {
         <li key={row.personId} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0">
             <p className="font-bengali text-sm font-medium text-zinc-900 dark:text-zinc-100">{row.labelBn}</p>
-            <p className="text-xs text-zinc-500">{row.labelEn}</p>
           </div>
-          <span className="shrink-0 text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
+          <span className="font-bengali shrink-0 text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
             {formatArticleCount(row.articleCount)}
           </span>
         </li>

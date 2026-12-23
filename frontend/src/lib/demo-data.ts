@@ -490,7 +490,7 @@ const DEMO_STORIES_BASE: Story[] = [
         sourceId: "jugantor",
         headline: "সেন্ট মার্টিনে প্রবাল দেখতে পর্যটক সীমিত রাখার কথা",
         url: "https://www.jugantor.com/environment/saint-martins-coral",
-        excerpt: "স্থানীয়রা বলছেন, ভিড় কমলে প্রবালের ওপর চাপ কমে।",
+        excerpt: "সূত্র বলছে, ভিড় কমলে প্রবালের ওপর চাপ কমে।",
         publishedAt: "2026-11-11T10:20:00Z",
       },
       {

@@ -1,11 +1,32 @@
 {
   "current_administration": {
-    "en": ["prime minister", "tarique rahman"],
-    "bn": ["প্রধানমন্ত্রী", "তারেক রহমান"]
+    "en": ["government", "prime minister", "tarique rahman"],
+    "bn": ["সরকার", "প্রধানমন্ত্রী", "তারেক রহমান"]
   },
   "matcher_guardrails": {
-    "skip_if_nearby_bn": ["বিরুদ্ধে অভিযান", "দমনে"],
-    "skip_if_nearby_en": ["crackdown", "anti-corruption", "anti corruption"],
+    "skip_if_nearby_bn": [
+      "বিরুদ্ধে অভিযান",
+      "দমনে",
+      "কারসাজি",
+      "গুজব ছড়িয়ে",
+      "গুজব রটিয়ে",
+      "গুজব দিয়ে"
+    ],
+    "skip_if_nearby_en": [
+      "crackdown",
+      "anti-corruption",
+      "anti corruption",
+      "manipulation",
+      "through rumour",
+      "through rumor",
+      "through rumours",
+      "through rumors",
+      "using rumour",
+      "using rumor",
+      "using rumours",
+      "using rumors",
+      "titled"
+    ],
     "negation_en": ["not", "never", "no", "without", "denies", "denied", "deny"],
     "negation_bn": ["না", "নয়", "নয়", "নন", "অস্বীকার"]
   },
@@ -15,25 +36,28 @@
       "label_en": "Favourable to government",
       "label_bn": "সরকারের প্রতি ইতিবাচক",
       "en": [
-        "government achieves",
-        "government succeeds",
-        "praise(s) the government",
-        "backs the government",
-        "welcomes move",
-        "supports reform",
-        "cabinet approves",
-        "successful rollout",
-        "positive sign"
+        "praise(s) {G}",
+        "hail(s) {G}",
+        "laud(s) {G}",
+        "applaud(s) {G}",
+        "welcome(s) {G}",
+        "commend(s) {G}",
+        "thank(s) {G}",
+        "back(s) {G}",
+        "support(s) {G}",
+        "{G}'s success",
+        "{G}'s achievement"
       ],
       "bn": [
-        "সরকারের সাফল্য",
-        "সরকারের অর্জন",
-        "সরকারের প্রশংসা",
-        "সরকারকে স্বাগত",
-        "ইতিবাচক পদক্ষেপ",
-        "জনকল্যাণমুখী",
-        "উন্নয়নমূলক",
-        "সন্তোষ প্রকাশ"
+        "{G} প্রশংসা",
+        "{G} ভূয়সী প্রশংসা",
+        "{G} সাফল্য",
+        "{G} অর্জন",
+        "{G} সাধুবাদ জানি",
+        "{G} স্বাগত জানি",
+        "{G} ধন্যবাদ জানি",
+        "{G} প্রতি সমর্থন",
+        "{G} প্রতি আস্থা"
       ]
     },
     "critical_of_government": {
@@ -41,28 +65,35 @@
       "label_en": "Critical of government",
       "label_bn": "সরকারের প্রতি সমালোচনামূলক",
       "en": [
-        "criticize(s) the government",
-        "against the government",
-        "government fails",
-        "government blamed",
-        "accused of",
-        "under fire",
-        "protest(s) against",
-        "demand(s) resignation",
-        "slams cabinet",
-        "opposition warns"
+        "criticise(s) {G}",
+        "criticize(s) {G}",
+        "slam(s) {G}",
+        "blame(s) {G}",
+        "condemn(s) {G}",
+        "denounce(s) {G}",
+        "accuse(s) {G}",
+        "attack(s) {G}",
+        "{G} failed",
+        "{G} fails",
+        "{G}'s failure",
+        "protest(s) against {G}",
+        "rally against {G}",
+        "demand(s) {G}'s resignation"
       ],
       "bn": [
-        "সরকারের সমালোচনা",
-        "সরকারের বিরুদ্ধে",
-        "সরকার ব্যর্থ",
-        "ব্যর্থতার অভিযোগ",
-        "পদত্যাগের দাবি",
-        "বিক্ষোভ",
-        "হরতাল",
-        "অবরোধ",
-        "নিন্দা প্রকাশ",
-        "উদ্বেগ প্রকাশ"
+        "{G} সমালোচনা",
+        "{G} তীব্র সমালোচনা",
+        "{G} কঠোর সমালোচনা",
+        "{G} কড়া সমালোচনা",
+        "{G} ব্যর্থতা",
+        "{G} ব্যর্থ",
+        "{G} নিন্দা",
+        "{G} পদত্যাগ দাবি",
+        "{G} পদত্যাগের দাবি",
+        "{G} বিরুদ্ধে বিক্ষোভ",
+        "{G} বিরুদ্ধে আন্দোলন",
+        "{G} বিরুদ্ধে অভিযোগ",
+        "{G} হুঁশিয়ারি দিল বিরোধী দল"
       ]
     },
     "no_clear_lean": {
@@ -93,20 +124,20 @@
         "rumour",
         "unverified",
         "unconfirmed",
-        "allegedly",
         "hearsay",
-        "disputed claim",
-        "not yet verified"
+        "speculation",
+        "not yet verified",
+        "could not be independently verified"
       ],
       "bn": [
         "গুজব",
         "গুঞ্জন",
-        "যাচাই হয়নি",
-        "যাচাই হয়নি",
-        "অনিশ্চিত",
-        "কথিত",
-        "অযাচাইকৃত",
-        "ভিত্তিহীন দাবি"
+        "জল্পনা",
+        "যাচাই করা যায়নি",
+        "যাচাই করা সম্ভব হয়নি",
+        "নিশ্চিত হওয়া যায়নি",
+        "সত্যতা নিশ্চিত করা যায়নি",
+        "অযাচাইকৃত"
       ]
     },
     "sensational_headline": {
@@ -121,17 +152,16 @@
         "must-read",
         "must-see",
         "shocker",
-        "fury as",
-        "outrage as"
+        "mind-blowing"
       ],
       "bn": [
         "চাঞ্চল্যকর",
-        "হতবাক",
-        "অবাক করা",
-        "চমকপ্রদ",
         "অবিশ্বাস্য",
-        "তছনছ",
-        "কাঁপিয়ে দিল"
+        "চমকে যাবেন",
+        "অবাক করা",
+        "শুনলে চমকে উঠবেন",
+        "দেখলে অবাক হবেন",
+        "তোলপাড়"
       ],
       "punctuation_regex": "[!?]{2,}"
     },
@@ -140,19 +170,25 @@
       "label_bn": "নাম প্রকাশ না করা সূত্র",
       "en": [
         "sources say",
-        "source says",
         "sources said",
-        "unnamed sources",
-        "officials speaking on condition of anonymity"
+        "a source says",
+        "a source said",
+        "a source close to",
+        "condition of anonymity",
+        "requesting anonymity",
+        "unnamed source",
+        "unnamed official"
       ],
       "bn": [
         "সূত্র বলছে",
+        "সূত্র জানায়",
         "সূত্র জানিয়েছে",
-        "সূত্র জানিয়েছে",
-        "সূত্র আরও জানিয়েছে",
-        "সূত্র আরও জানিয়েছে",
+        "সূত্রটি জানায়",
+        "সূত্রে জানা গেছে",
+        "একাধিক সূত্র",
+        "বিশ্বস্ত সূত্র",
         "নাম প্রকাশে অনিচ্ছুক",
-        "সংশ্লিষ্ট সূত্র"
+        "নাম প্রকাশ না করার শর্তে"
       ],
       "exclude_bn": ["সূত্রপাত"]
     },
@@ -160,6 +196,167 @@
       "label_en": "No flags",
       "label_bn": "ফ্ল্যাগ নেই",
       "rule": "no_flag_matches"
+    }
+  },
+  "topics": {
+    "match_order": [
+      "economy",
+      "politics",
+      "sports",
+      "entertainment",
+      "crime",
+      "education",
+      "health",
+      "technology",
+      "environment",
+      "energy",
+      "world",
+      "opinion"
+    ],
+    "politics": {
+      "category_en": "Politics",
+      "category_bn": "রাজনীতি",
+      "en": [
+        "politics",
+        "election(s)",
+        "parliament",
+        "government",
+        "prime minister",
+        "minister(s)",
+        "opposition"
+      ],
+      "bn": [
+        "রাজনীতি",
+        "নির্বাচন",
+        "সংসদ",
+        "সরকার",
+        "প্রধানমন্ত্রী",
+        "মন্ত্রী",
+        "বিরোধী দল",
+        "বিএনপি",
+        "জামায়াত",
+        "আওয়ামী লীগ",
+        "এনসিপি"
+      ]
+    },
+    "economy": {
+      "category_en": "Economy",
+      "category_bn": "অর্থনীতি",
+      "en": [
+        "economy",
+        "business",
+        "finance",
+        "trade",
+        "stock market",
+        "bank(s)",
+        "budget",
+        "inflation",
+        "export(s)",
+        "import(s)",
+        "remittance(s)"
+      ],
+      "bn": [
+        "অর্থনীতি",
+        "বাণিজ্য",
+        "শেয়ারবাজার",
+        "পুঁজিবাজার",
+        "ব্যাংক",
+        "বাজেট",
+        "মূল্যস্ফীতি",
+        "রপ্তানি",
+        "আমদানি",
+        "রেমিট্যান্স",
+        "রিজার্ভ",
+        "রাজস্ব"
+      ]
+    },
+    "sports": {
+      "category_en": "Sports",
+      "category_bn": "খেলা",
+      "en": [
+        "sport(s)",
+        "cricket",
+        "football",
+        "World Cup",
+        "BPL",
+        "Olympics",
+        "wicket"
+      ],
+      "bn": ["খেলা", "ক্রিকেট", "ফুটবল", "বিশ্বকাপ", "বিপিএল", "অলিম্পিক", "উইকেট"]
+    },
+    "entertainment": {
+      "category_en": "Entertainment",
+      "category_bn": "বিনোদন",
+      "en": [
+        "entertainment",
+        "showbiz",
+        "showtime",
+        "film(s)",
+        "movie(s)",
+        "drama",
+        "actor(s)",
+        "actress",
+        "music",
+        "OTT"
+      ],
+      "bn": ["বিনোদন", "সিনেমা", "চলচ্চিত্র", "নাটক", "অভিনেতা", "অভিনেত্রী", "সংগীত", "ওটিটি"]
+    },
+    "crime": {
+      "category_en": "Crime",
+      "category_bn": "অপরাধ",
+      "en": [
+        "crime",
+        "court(s)",
+        "law-courts",
+        "police",
+        "arrest",
+        "murder",
+        "robbery",
+        "verdict"
+      ],
+      "bn": ["অপরাধ", "আদালত", "মামলা", "পুলিশ", "গ্রেপ্তার", "খুন", "ডাকাতি"]
+    },
+    "education": {
+      "category_en": "Education",
+      "category_bn": "শিক্ষা",
+      "en": ["education", "university", "campus", "admission", "exam(s)", "SSC", "HSC"],
+      "bn": ["শিক্ষা", "বিশ্ববিদ্যালয়", "ভর্তি", "পরীক্ষা", "এসএসসি", "এইচএসসি"]
+    },
+    "health": {
+      "category_en": "Health",
+      "category_bn": "স্বাস্থ্য",
+      "en": ["health", "hospital(s)", "patient(s)", "dengue", "vaccine(s)"],
+      "bn": ["স্বাস্থ্য", "হাসপাতাল", "চিকিৎসা", "রোগী", "ডেঙ্গু", "টিকা"]
+    },
+    "technology": {
+      "category_en": "Technology",
+      "category_bn": "প্রযুক্তি",
+      "en": ["technology", "tech-startup", "tech", "science", "smartphone", "cyber", "AI"],
+      "bn": ["প্রযুক্তি", "তথ্যপ্রযুক্তি", "বিজ্ঞান", "স্মার্টফোন", "সাইবার", "কৃত্রিম বুদ্ধিমত্তা"]
+    },
+    "environment": {
+      "category_en": "Environment",
+      "category_bn": "পরিবেশ",
+      "en": ["environment", "climate", "flood(s)", "cyclone(s)", "weather", "pollution"],
+      "bn": ["পরিবেশ", "জলবায়ু", "বন্যা", "ঘূর্ণিঝড়", "আবহাওয়া", "দূষণ"]
+    },
+    "energy": {
+      "category_en": "Energy",
+      "category_bn": "জ্বালানি",
+      "en": ["energy", "power supply", "gas crisis", "load shedding"],
+      "bn": ["জ্বালানি", "বিদ্যুৎ", "গ্যাস সংকট", "লোডশেডিং"]
+    },
+    "world": {
+      "category_en": "World",
+      "category_bn": "আন্তর্জাতিক",
+      "en": ["world news", "world", "international", "foreign affairs"],
+      "bn": ["আন্তর্জাতিক", "বিশ্ব সংবাদ"]
+    },
+    "opinion": {
+      "category_en": "Opinion",
+      "category_bn": "মতামত",
+      "en": ["opinion", "editorial", "column"],
+      "bn": ["মতামত", "সম্পাদকীয়", "কলাম"]
     }
   }
 }

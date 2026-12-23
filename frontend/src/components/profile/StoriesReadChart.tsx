@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { formatIntegerBn } from "@/lib/bn-numerals";
 import {
   computeStoriesReadChart,
   demoStoriesReadChart,
@@ -35,7 +36,7 @@ function axisLabelIndices(length: number, maxLabels = 6): number[] {
 }
 
 function compareCopyBn(pct: number): string {
-  const abs = Math.abs(pct);
+  const abs = formatIntegerBn(Math.abs(pct));
   if (pct > 0) {
     return `গত সপ্তাহের তুলনায় ${abs}% বেশি খবর পড়েছেন।`;
   }
@@ -82,7 +83,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
   const compareBn = compareCopyBn(chart.weekOverWeekPct);
 
   return (
-    <section className="profile-panel" aria-label="Stories read over time">
+    <section className="profile-panel" aria-label="সময় অনুযায়ী পড়া খবর">
       <div className="profile-panel__header flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-2.5">
           <StoriesIcon className="h-5 w-5 text-zinc-800 dark:text-zinc-100" />
@@ -91,7 +92,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
         <div
           className="inline-flex overflow-hidden rounded-md border border-zinc-300 text-xs font-medium dark:border-zinc-600"
           role="group"
-          aria-label="Chart time range"
+          aria-label="চার্টের সময়সীমা"
         >
           {RANGES.map((item) => {
             const selected = range === item.id;
@@ -133,7 +134,7 @@ export function StoriesReadChart({ demo, historyVersion = 0 }: Props) {
                     height: bucket.count > 0 ? `${(bucket.count / maxCount) * 100}%` : "0%",
                     minHeight: bucket.count > 0 ? 2 : 0,
                   }}
-                  title={`${formatStoriesReadAxisLabel(bucket.start, range)}: ${bucket.count}`}
+                  title={`${formatStoriesReadAxisLabel(bucket.start, range)}: ${formatIntegerBn(bucket.count)}`}
                 />
               </div>
             ))}

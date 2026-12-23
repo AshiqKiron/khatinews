@@ -1,7 +1,12 @@
 import { OutboundLink } from "@/components/OutboundLink";
 import { ProfileHorizontalBars } from "@/components/profile/ProfileHorizontalBars";
+import { formatIntegerBn } from "@/lib/bn-numerals";
 import type { MediaOwnershipBreakdown } from "@/lib/reading-history";
 import { topKnownMediaOwnerRow } from "@/lib/reading-history";
+
+function ownershipDisplayLabel(label: string): string {
+  return label === "Independent / unknown" ? "স্বাধীন / অজানা" : label;
+}
 
 const OWNERSHIP_PANEL_TITLE_BN =
   "আপনি যে বাংলাদেশি পত্রিকা থেকে পড়েন তার মালিকানা";
@@ -39,28 +44,25 @@ export function ProfileOwnershipPanel({
 }: Props) {
   const rows = breakdown.rows.map((row) => ({
     key: row.key,
-    label: row.label,
+    label: ownershipDisplayLabel(row.label),
     pct: row.pct,
     count: row.count,
     href: row.url ?? undefined,
   }));
 
   const topOwner = topKnownMediaOwnerRow(breakdown);
-  const emptyMessage = articleClicksEnabled
-    ? "Open a few stories on khatinews.com to see which Bangladeshi media groups appear in your reading."
-    : "Open stories on khatinews.com to map outlets to local owners. Pro readers can also count outbound outlet clicks under My preferences.";
   const emptyMessageBn = articleClicksEnabled
     ? "কয়েকটি স্টোরি খুললে বাংলাদেশের কোন মালিকানার গ্রুপ আপনার পড়ায় আসে তা দেখা যাবে।"
-    : "স্টোরি খুললে আউটলেটের স্থানীয় মালিকানা দেখা যাবে। প্রো ব্যবহারকারীরা My preferences-এ ক্লিক ট্র্যাকিং চালু করলে বাইরের লিংকও যোগ হয়।";
+    : "স্টোরি খুললে আউটলেটের স্থানীয় মালিকানা দেখা যাবে।";
 
   const body = (
     <>
       {topOwner ? (
-        <p className="mb-5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+        <p className="mb-5 font-bengali text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+          আপনার পড়া সংবাদমাধ্যমের{" "}
           <span className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
-            {topOwner.pct}%
+            {formatIntegerBn(topOwner.pct)}%
           </span>{" "}
-          of the news organizations you read are owned by{" "}
           {topOwner.url ? (
             <OutboundLink
               href={topOwner.url}
@@ -71,14 +73,14 @@ export function ProfileOwnershipPanel({
           ) : (
             <span className="font-medium text-zinc-900 dark:text-zinc-100">{topOwner.label}</span>
           )}
-          .
+          -এর মালিকানায়।
         </p>
       ) : null}
-      <ProfileHorizontalBars rows={rows} emptyMessage={emptyMessage} emptyMessageBn={emptyMessageBn} />
+      <ProfileHorizontalBars rows={rows} emptyMessage={emptyMessageBn} emptyMessageBn={emptyMessageBn} />
       {breakdown.totalTracked > 0 ? (
         <p className="mt-4 font-bengali text-xs text-zinc-500 dark:text-zinc-400">
-          এই ডিভাইসে ট্র্যাক করা {breakdown.totalTracked}টি আলাদা আউটলেটের ভিত্তিতে। পরিচিত হলে প্যারেন্ট
-          গ্রুপ দেখানো হয় (যেমন ট্রান্সকম, বসুন্ধরা)।
+          এই ডিভাইসে ট্র্যাক করা {formatIntegerBn(breakdown.totalTracked)}টি আলাদা আউটলেটের ভিত্তিতে।
+          পরিচিত হলে প্যারেন্ট গ্রুপ দেখানো হয় (যেমন ট্রান্সকম, বসুন্ধরা)।
         </p>
       ) : null}
     </>

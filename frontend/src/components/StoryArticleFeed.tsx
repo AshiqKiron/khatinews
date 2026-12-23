@@ -15,10 +15,10 @@ import {
   type CoverageSpectrumMode,
   type Perspective,
 } from "@/lib/perspectives";
+import { ReportingFlagBadges } from "@/components/ReportingFlagBadges";
 import {
   REPORTING_TONE_META,
   REPORTING_TONE_ORDER,
-  reportingFlagsForArticle,
   reportingToneForArticle,
   type ReportingTone,
 } from "@/lib/reporting-spectrum";
@@ -74,7 +74,6 @@ function ArticleFeedList({
     <ul className="divide-y divide-zinc-800/90 rounded-xl border border-zinc-800/90 bg-ink-900/30">
       {items.map((article) => {
         const reporting = spectrumMode === "reporting";
-        const flags = reporting ? reportingFlagsForArticle(article) : [];
         const stanceCopy = spectrumCopy(article.perspective, "government");
         const stanceColor = PERSPECTIVE_META[article.perspective].color;
         const international = isInternationalSourceName(article.sourceName);
@@ -109,18 +108,7 @@ function ArticleFeedList({
                   ) : (
                     <>
                       {reporting
-                        ? flags.map((flag) => {
-                            const copy = REPORTING_TONE_META[flag];
-                            return (
-                              <span
-                                key={flag}
-                                className="rounded-full px-2 py-0.5 text-[10px] font-medium leading-none"
-                                style={{ backgroundColor: `${copy.color}28`, color: copy.color }}
-                              >
-                                {copy.shortLabelEn}
-                              </span>
-                            );
-                          })
+                        ? <ReportingFlagBadges article={article} />
                         : (
                             <span
                               className="rounded-full px-2 py-0.5 text-[10px] font-medium leading-none"
@@ -177,10 +165,10 @@ export function StoryArticleFeed({
   const counts = useMemo(() => countByPerspective(articles), [articles]);
   const toneCounts = useMemo(() => {
     const next = {
-      sensational_headline: 0,
-      unnamed_source: 0,
-      no_flags: 0,
       unverified_claim: 0,
+      unnamed_source: 0,
+      sensational_headline: 0,
+      no_flags: 0,
     } as Record<ReportingTone, number>;
     if (spectrumMode !== "reporting") return next;
     for (const article of articles) {

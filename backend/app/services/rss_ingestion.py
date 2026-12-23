@@ -476,6 +476,7 @@ def _apply_item_fields(
     *,
     ingest_feed_url: str | None,
     now: datetime,
+    topic_id: str | None = None,
 ) -> None:
     if item.rss_guid and not article.rss_guid:
         article.rss_guid = item.rss_guid
@@ -489,7 +490,12 @@ def _apply_item_fields(
         article.image_url = item.image_url
     if ingest_feed_url:
         article.ingest_feed_url = ingest_feed_url
-    article.perspective = resolve_article_perspective(source, article.title, article.excerpt)
+    article.perspective = resolve_article_perspective(
+        source,
+        article.title,
+        article.excerpt,
+        topic_id=topic_id,
+    )
     stamp_rumor_fields(article, assess_rumor_coverage(article.title, article.excerpt))
     article.last_ingested_at = now
     article.updated_at = now
@@ -602,6 +608,7 @@ async def persist_feed_items(
                         source,
                         ingest_feed_url=ingest_feed_url,
                         now=now,
+                        topic_id=topic_guess.topic_id,
                     )
                 elif not existing.image_url:
                     await fill_lead_image_from_publisher(existing, item)
@@ -620,7 +627,14 @@ async def persist_feed_items(
                 result.titles_revised += 1
             else:
                 result.articles_skipped_duplicate += 1
-            _apply_item_fields(existing, item, source, ingest_feed_url=ingest_feed_url, now=now)
+            _apply_item_fields(
+                existing,
+                item,
+                source,
+                ingest_feed_url=ingest_feed_url,
+                now=now,
+                topic_id=topic_guess.topic_id,
+            )
             if not existing.image_url:
                 await fill_lead_image_from_publisher(existing, item)
             await _note_correction(existing, clean_title, item.excerpt, fetch_page=revised)
@@ -684,7 +698,14 @@ async def persist_feed_items(
         )
         session.add(article)
         await session.flush()
-        _apply_item_fields(article, item, source, ingest_feed_url=ingest_feed_url, now=now)
+        _apply_item_fields(
+            article,
+            item,
+            source,
+            ingest_feed_url=ingest_feed_url,
+            now=now,
+            topic_id=topic_guess.topic_id,
+        )
         await fill_lead_image_from_publisher(article, item)
         if item.excerpt:
             await note_article_excerpt(session, article, item.excerpt)

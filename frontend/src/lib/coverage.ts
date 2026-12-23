@@ -6,6 +6,7 @@ import {
   resolveArticlePerspective,
   type SourcePerspectiveLookup,
 } from "@/lib/source-perspective";
+import { topicIdForStory } from "@/lib/story-topics";
 import {
   classifyOwnerType,
   pickDominantOwnerType,
@@ -35,6 +36,7 @@ export type EnrichArticlesOptions = {
 };
 
 function articlePerspective(
+  story: Story,
   article: StoryArticle,
   lookup?: SourcePerspectiveLookup,
   meta?: StoryArticleMeta,
@@ -46,6 +48,7 @@ function articlePerspective(
       sourceName: meta?.sourceName ?? article.sourceName,
       headline: article.headline,
       excerpt: article.excerpt,
+      topicId: topicIdForStory(story),
     },
     lookup,
   );
@@ -55,7 +58,7 @@ export function enrichArticles(story: Story, options?: EnrichArticlesOptions): A
   return story.articles.map((article) => {
     const source = getSourceById(article.sourceId);
     const meta = options?.articleMeta?.[article.sourceId];
-    const perspective = articlePerspective(article, options?.lookup, meta);
+    const perspective = articlePerspective(story, article, options?.lookup, meta);
     const sourceName = meta?.sourceName ?? article.sourceName ?? source?.name ?? article.sourceId;
     return {
       ...article,

@@ -142,12 +142,9 @@ export function StoryCoverageDetails({
     const leanRows =
       spectrumMode === "reporting" && reporting
         ? ([
-            { label: "No flags", value: reporting.counts.no_flags },
+            { label: "Unverified claim", value: reporting.counts.unverified_claim },
             { label: "Unnamed source", value: reporting.counts.unnamed_source },
-            {
-              label: "Sensational / unverified",
-              value: reporting.counts.sensational_headline + reporting.counts.unverified_claim,
-            },
+            { label: "Sensational headline", value: reporting.counts.sensational_headline },
           ] as const)
         : ([
             { label: "Leaning left", value: lean.left },

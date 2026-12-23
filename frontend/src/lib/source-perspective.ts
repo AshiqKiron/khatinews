@@ -52,6 +52,7 @@ export type ArticlePerspectiveOverrides = {
   sourceName?: string;
   headline?: string;
   excerpt?: string;
+  topicId?: string;
 };
 
 export function resolveArticlePerspective(
@@ -61,6 +62,9 @@ export function resolveArticlePerspective(
 ): Perspective {
   void lookup;
   void sourceId;
+  if (overrides?.topicId && overrides.topicId !== "politics") {
+    return "neutral";
+  }
   const inferred = inferGovernmentPerspective(overrides?.headline ?? "", overrides?.excerpt);
   if (inferred !== "neutral") return inferred;
   const stored = overrides?.perspective;

@@ -67,7 +67,12 @@ function ReportingToneComparison({ story, articles = [] }: Props) {
               </p>
               {digest ? <p className="mt-2 text-sm leading-relaxed text-zinc-300">{digest}</p> : null}
             </div>
-            <HeadlinesByPerspective articles={items} storySlug={story.slug} listOnly />
+            <HeadlinesByPerspective
+              articles={items}
+              storySlug={story.slug}
+              listOnly
+              showReportingFlags
+            />
           </div>
         );
       })}

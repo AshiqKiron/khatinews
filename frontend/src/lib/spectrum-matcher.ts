@@ -17,6 +17,13 @@ type PhraseBlock = {
   exclude_bn?: string[];
 };
 
+type TopicBlock = {
+  category_en: string;
+  category_bn: string;
+  en?: string[];
+  bn?: string[];
+};
+
 type SpectrumTagsConfig = {
   current_administration: { en: string[]; bn: string[] };
   matcher_guardrails: {
@@ -43,12 +50,45 @@ type SpectrumTagsConfig = {
     unnamed_source: PhraseBlock;
     no_flags: PhraseBlock;
   };
+  topics: {
+    match_order: string[];
+  } & Record<string, TopicBlock | string[]>;
 };
 
 export const SPECTRUM_TAGS = rawTags as SpectrumTagsConfig;
 
 const HEADLINE_WEIGHT = 2;
 const CONTEXT_WINDOW = 48;
+const QUOTED_SPAN =
+  /["“«『「][^"“”«»『』「」]{0,80}["”»』」]|‘[^’]{0,80}’/gu;
+const G_TOKEN = "{G}";
+const EN_THEABLE = new Set(["government", "prime minister"]);
+const BN_CHAR = "\\u0980-\\u09FF";
+const BN_ENDINGS = [
+  "ের",
+  "কে",
+  "তে",
+  "েই",
+  "গুলো",
+  "গুলি",
+  "দের",
+  "রা",
+  "টি",
+  "টা",
+  "য়",
+  "ে",
+  "ও",
+  "ই",
+  "র",
+].sort((a, b) => b.length - a.length);
+const BN_ENDINGS_GROUP = `(?:${BN_ENDINGS.map((e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})?`;
+
+function normalizeBangla(text: string): string {
+  return text
+    .replace(/\u09df/g, "\u09af\u09bc")
+    .replace(/\u09dc/g, "\u09a1\u09bc")
+    .replace(/\u09dd/g, "\u09a2\u09bc");
+}
 
 export const STANCE_FAVOURABLE: Perspective = "establishment";
 export const STANCE_CRITICAL: Perspective = "opposition";
@@ -57,7 +97,16 @@ export const STANCE_NO_LEAN: Perspective = "neutral";
 export type ReportingFlag = "unverified_claim" | "sensational_headline" | "unnamed_source";
 export type ReportingTone = ReportingFlag | "no_flags";
 
+function banglaTokenToPattern(token: string): string {
+  const escaped = normalizeBangla(token).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return `(?<![${BN_CHAR}])${escaped}${BN_ENDINGS_GROUP}(?![${BN_CHAR}])`;
+}
+
 function phraseToPattern(phrase: string, english: boolean): string {
+  if (!english) {
+    const tokens = phrase.trim().split(/\s+/).filter(Boolean);
+    return tokens.map(banglaTokenToPattern).join("\\s+");
+  }
   const parts = phrase.trim().split(/(\(s\))/);
   const chunks: string[] = [];
   for (const part of parts) {
@@ -76,7 +125,7 @@ function phraseToPattern(phrase: string, english: boolean): string {
     chunks.push(escaped);
   }
   const body = chunks.join("");
-  return english ? `\\b${body}\\b` : body;
+  return `\\b${body}\\b`;
 }
 
 function compilePhrases(phrases: string[] | undefined, english: boolean): RegExp | null {
@@ -88,43 +137,64 @@ function compilePhrases(phrases: string[] | undefined, english: boolean): RegExp
   return new RegExp(joined, "giu");
 }
 
-function adminPhrases(): {
-  favEn: string[];
-  critEn: string[];
-  favBn: string[];
-  critBn: string[];
-} {
-  const enNames = SPECTRUM_TAGS.current_administration.en.filter(Boolean);
-  const bnNames = SPECTRUM_TAGS.current_administration.bn.filter(Boolean);
-  return {
-    favEn: enNames.flatMap((name) => [`praise(s) ${name}`, `praise(s) the ${name}`]),
-    critEn: enNames.flatMap((name) => [`criticize(s) ${name}`, `criticize(s) the ${name}`]),
-    favBn: bnNames.map((name) => `${name}ের প্রশংসা`),
-    critBn: bnNames.map((name) => `${name}ের সমালোচনা`),
-  };
+function englishGovernmentNames(names: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const name of names.filter(Boolean)) {
+    const variants = EN_THEABLE.has(name.toLowerCase()) ? [name, `the ${name}`] : [name];
+    for (const variant of variants) {
+      const key = variant.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(variant);
+    }
+  }
+  return out;
 }
 
-const admin = adminPhrases();
+function expandGovernmentPhrases(phrases: string[] | undefined, names: string[]): string[] {
+  const out: string[] = [];
+  for (const phrase of phrases ?? []) {
+    const stripped = phrase.trim();
+    if (!stripped) continue;
+    if (!stripped.includes(G_TOKEN)) {
+      out.push(stripped);
+      continue;
+    }
+    for (const name of names) {
+      out.push(stripped.replaceAll(G_TOKEN, name));
+    }
+  }
+  return out;
+}
+
+const enNames = englishGovernmentNames(SPECTRUM_TAGS.current_administration.en);
+const bnNames = SPECTRUM_TAGS.current_administration.bn.filter(Boolean);
 const fav = SPECTRUM_TAGS.political_stance.favourable_to_government;
 const crit = SPECTRUM_TAGS.political_stance.critical_of_government;
 const guard = SPECTRUM_TAGS.matcher_guardrails;
 const flags = SPECTRUM_TAGS.reporting_flags;
 const overlay = SPECTRUM_TAGS.source_overlay.international_outlet;
 
-const FAVOURABLE_EN = compilePhrases([...(fav.en ?? []), ...admin.favEn], true);
-const FAVOURABLE_BN = compilePhrases([...(fav.bn ?? []), ...admin.favBn], false);
-const CRITICAL_EN = compilePhrases([...(crit.en ?? []), ...admin.critEn], true);
-const CRITICAL_BN = compilePhrases([...(crit.bn ?? []), ...admin.critBn], false);
+const FAVOURABLE_EN = compilePhrases(expandGovernmentPhrases(fav.en, enNames), true);
+const FAVOURABLE_BN = compilePhrases(expandGovernmentPhrases(fav.bn, bnNames), false);
+const CRITICAL_EN = compilePhrases(expandGovernmentPhrases(crit.en, enNames), true);
+const CRITICAL_BN = compilePhrases(expandGovernmentPhrases(crit.bn, bnNames), false);
 
 const SKIP_NEARBY_BN = guard.skip_if_nearby_bn.length
-  ? new RegExp(guard.skip_if_nearby_bn.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "u")
+  ? new RegExp(
+      guard.skip_if_nearby_bn
+        .map((p) => normalizeBangla(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("|"),
+      "u",
+    )
   : null;
 const SKIP_NEARBY_EN = compilePhrases(guard.skip_if_nearby_en, true);
 const NEGATION_EN = guard.negation_en.length
   ? new RegExp(`\\b(?:${guard.negation_en.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "iu")
   : null;
 const NEGATION_BN = guard.negation_bn.length
-  ? new RegExp(guard.negation_bn.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "u")
+  ? new RegExp(guard.negation_bn.map(banglaTokenToPattern).join("|"), "u")
   : null;
 
 const UNVERIFIED_EN = compilePhrases(flags.unverified_claim.en, true);
@@ -188,9 +258,16 @@ function shouldSkip(text: string, start: number, end: number): boolean {
   return false;
 }
 
-function guardedCount(pattern: RegExp | null, text: string, guard: boolean): number {
-  return matchCount(pattern, text).filter((hit) => !(guard && shouldSkip(text, hit.start, hit.end)))
-    .length;
+function stripQuotedSpans(text: string): string {
+  QUOTED_SPAN.lastIndex = 0;
+  return text.replace(QUOTED_SPAN, " ");
+}
+
+function guardedCount(pattern: RegExp | null, text: string, guardHits: boolean): number {
+  const haystack = normalizeBangla(text);
+  return matchCount(pattern, haystack).filter(
+    (hit) => !(guardHits && shouldSkip(haystack, hit.start, hit.end)),
+  ).length;
 }
 
 function stanceScore(
@@ -219,12 +296,16 @@ export function isInternationalSourceName(sourceName: string | null | undefined)
 }
 
 export function isUnverifiedClaimText(text: string): boolean {
-  return guardedCount(UNVERIFIED_EN, text, false) + guardedCount(UNVERIFIED_BN, text, false) > 0;
+  const haystack = stripQuotedSpans(text);
+  return guardedCount(UNVERIFIED_EN, haystack, true) + guardedCount(UNVERIFIED_BN, haystack, true) > 0;
 }
 
 export function isSensationalHeadlineText(text: string): boolean {
-  if (SENSATIONAL_PUNCT.test(text)) return true;
-  return guardedCount(SENSATIONAL_EN, text, false) + guardedCount(SENSATIONAL_BN, text, false) > 0;
+  const haystack = stripQuotedSpans(text);
+  if (SENSATIONAL_PUNCT.test(haystack)) return true;
+  return (
+    guardedCount(SENSATIONAL_EN, haystack, true) + guardedCount(SENSATIONAL_BN, haystack, true) > 0
+  );
 }
 
 export function isUnnamedSourceText(text: string): boolean {

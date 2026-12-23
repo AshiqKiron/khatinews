@@ -1,4 +1,5 @@
 import { BlindspotReadingInsight } from "@/components/profile/BlindspotReadingInsight";
+import { formatIntegerBn } from "@/lib/bn-numerals";
 import type { MyNewsBiasStats } from "@/lib/reading-history";
 
 type Props = {
@@ -31,7 +32,7 @@ function BiasBar({ stats }: { stats: MyNewsBiasStats }) {
             className={`font-bengali flex min-w-0 items-center justify-center px-1 py-2 text-center sm:px-1.5 ${segment.className}`}
             style={{ flex: `${Math.max(segment.pct, 8)} 1 0%` }}
           >
-            {segment.label} {segment.pct}%
+            {segment.label} {formatIntegerBn(segment.pct)}%
           </div>
         ))}
       </div>
@@ -84,7 +85,9 @@ function BreakdownList({ stats, trackArticles }: { stats: MyNewsBiasStats; track
     <ul className="space-y-2 font-bengali text-sm text-zinc-700 dark:text-zinc-300">
       {lines.map((line) => (
         <li key={line.key}>
-          <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{line.count}</span>{" "}
+          <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+            {formatIntegerBn(line.count)}
+          </span>{" "}
           {line.textBn}
         </li>
       ))}
