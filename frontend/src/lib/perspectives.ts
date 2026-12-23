@@ -70,6 +70,15 @@ export const GOVERNMENT_SPECTRUM_ORDER: Perspective[] = [
   "neutral",
 ];
 
+export type GovernmentCoverageBarPerspective = "opposition" | "neutral" | "establishment";
+
+/** Coverage bar (left → right): critical → mixed → gov-leaning. */
+export const GOVERNMENT_COVERAGE_BAR_ORDER: GovernmentCoverageBarPerspective[] = [
+  "opposition",
+  "neutral",
+  "establishment",
+];
+
 const GOVERNMENT_SPECTRUM: Record<Perspective, SpectrumCopy> = {
   establishment: {
     labelEn: STANCE.favourable_to_government.label_en,
@@ -105,6 +114,35 @@ export function spectrumOrder(mode: "government"): Perspective[] {
 export function spectrumCopy(perspective: Perspective, mode: "government"): SpectrumCopy {
   void mode;
   return GOVERNMENT_SPECTRUM[perspective];
+}
+
+/** Short labels on the political coverage spectrum bar. */
+const COVERAGE_BAR_GOVERNMENT: Record<
+  "establishment" | "opposition" | "neutral",
+  SpectrumCopy
+> = {
+  opposition: {
+    labelEn: "Critical of Gov",
+    labelBn: "সরকারবিরোধী ঝোঁক",
+    shortLabelEn: "Critical",
+    shortLabelBn: "সরকারবিরোধী",
+  },
+  neutral: {
+    labelEn: "Mixed",
+    labelBn: "মিশ্র",
+    shortLabelEn: "Mixed",
+    shortLabelBn: "মিশ্র",
+  },
+  establishment: {
+    labelEn: "Gov-leaning",
+    labelBn: "সরকার-ঘেঁষা",
+    shortLabelEn: "Gov-lean",
+    shortLabelBn: "সরকার-ঘেঁষা",
+  },
+};
+
+export function coverageBarSpectrumCopy(perspective: GovernmentCoverageBarPerspective): SpectrumCopy {
+  return COVERAGE_BAR_GOVERNMENT[perspective];
 }
 
 const SPECTRUM_SORT_ORDER: Perspective[] = [...GOVERNMENT_SPECTRUM_ORDER, "international"];

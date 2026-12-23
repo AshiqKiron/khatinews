@@ -2,15 +2,17 @@ import type { Story } from "@/lib/demo-data";
 import { formatIntegerBn } from "@/lib/bn-numerals";
 import { coverageCounts } from "@/lib/coverage";
 import {
+  coverageBarSpectrumCopy,
+  GOVERNMENT_COVERAGE_BAR_ORDER,
+  type GovernmentCoverageBarPerspective,
   PERSPECTIVE_META,
   perspectiveSegmentStyle,
-  spectrumCopy,
-  spectrumOrder,
 } from "@/lib/perspectives";
 import {
+  REPORTING_BAR_TONE_ORDER,
   REPORTING_TONE_META,
-  REPORTING_TONE_ORDER,
   reportingCounts,
+  type ReportingTone,
   type ReportingToneCopy,
 } from "@/lib/reporting-spectrum";
 import { coverageSpectrumModeForStory } from "@/lib/story-topics";
@@ -84,62 +86,43 @@ function buildEditorialSegment(
   };
 }
 
-/** Fixed three-block spectrum for the editorial home layout (matches design mockup). */
+/** Home spectrum: reporting stories use the same tone segments as story detail; politics keep the 3-block editorial palette. */
 export function editorialSpectrumSegmentsForStory(story: Story): EditorialSpectrumSegment[] {
   const total = story.articles.length || 1;
   const mode = coverageSpectrumModeForStory(story);
 
   if (mode === "reporting") {
-    const counts = reportingCounts(story);
-    return [
-      buildEditorialSegment(
-        "no_flags",
-        counts.no_flags,
-        total,
-        "blue",
-        REPORTING_TONE_META.no_flags,
-      ),
-      buildEditorialSegment(
-        "unnamed_source",
-        counts.unnamed_source,
-        total,
-        "grey",
-        REPORTING_TONE_META.unnamed_source,
-      ),
-      buildEditorialSegment(
-        "sensational_headline",
-        counts.sensational_headline + counts.unverified_claim,
-        total,
-        "tan",
-        REPORTING_TONE_META.sensational_headline,
-      ),
-    ];
+    return reportingSegments(story, total).map((segment) => {
+      const copy = REPORTING_TONE_META[segment.id as ReportingTone];
+      return {
+        id: segment.id,
+        width: segment.width,
+        count: segment.count,
+        shortLabelBn: copy.shortLabelBn,
+        labelBn: segment.labelBn,
+        labelEn: segment.labelEn,
+        fill: segment.fill,
+        textColor: segment.textColor,
+        tooltip: segment.tooltip,
+      };
+    });
   }
 
   const counts = coverageCounts(story);
-  return [
+  const editorialSlot: Record<GovernmentCoverageBarPerspective, keyof typeof EDITORIAL_SLOT_STYLE> = {
+    opposition: "tan",
+    neutral: "grey",
+    establishment: "blue",
+  };
+  return GOVERNMENT_COVERAGE_BAR_ORDER.map((perspective) =>
     buildEditorialSegment(
-      "establishment",
-      counts.establishment,
+      perspective,
+      perspective === "neutral" ? counts.neutral + counts.international : counts[perspective],
       total,
-      "blue",
-      spectrumCopy("establishment", "government"),
+      editorialSlot[perspective],
+      coverageBarSpectrumCopy(perspective),
     ),
-    buildEditorialSegment(
-      "neutral",
-      counts.neutral + counts.international,
-      total,
-      "grey",
-      spectrumCopy("neutral", "government"),
-    ),
-    buildEditorialSegment(
-      "opposition",
-      counts.opposition,
-      total,
-      "tan",
-      spectrumCopy("opposition", "government"),
-    ),
-  ];
+  );
 }
 
 const HOVER_CONTEXT_BN = "এই সংবাদ";
@@ -160,14 +143,22 @@ function sourceTooltip(labelBn: string, count: number, total: number): string {
   return `${HOVER_CONTEXT_BN} · ${labelBn} · ${formatCoveragePercent(count, total)} · ${count} source${count === 1 ? "" : "s"}`;
 }
 
+function politicalBarCount(
+  counts: ReturnType<typeof coverageCounts>,
+  perspective: GovernmentCoverageBarPerspective,
+): number {
+  if (perspective === "neutral") return counts.neutral + counts.international;
+  return counts[perspective];
+}
+
 function politicalSegments(story: Story, total: number): StoryCoverageSegment[] {
   const counts = coverageCounts(story);
-  return spectrumOrder("government")
-    .filter((perspective) => counts[perspective] > 0)
-    .map((perspective) => {
-      const count = counts[perspective];
+  return GOVERNMENT_COVERAGE_BAR_ORDER.filter(
+    (perspective) => politicalBarCount(counts, perspective) > 0,
+  ).map((perspective) => {
+      const count = politicalBarCount(counts, perspective);
       const width = coveragePercent(count, total);
-      const copy = spectrumCopy(perspective, "government");
+      const copy = coverageBarSpectrumCopy(perspective);
       const style = perspectiveSegmentStyle(PERSPECTIVE_META[perspective].color);
       return {
         id: perspective,
@@ -180,12 +171,13 @@ function politicalSegments(story: Story, total: number): StoryCoverageSegment[] 
         fill: style.backgroundColor,
         textColor: style.color,
       };
-    });
+    },
+  );
 }
 
 function reportingSegments(story: Story, total: number): StoryCoverageSegment[] {
   const counts = reportingCounts(story);
-  return REPORTING_TONE_ORDER.filter((tone) => counts[tone] > 0).map((tone) => {
+  return REPORTING_BAR_TONE_ORDER.filter((tone) => counts[tone] > 0).map((tone) => {
     const count = counts[tone];
     const width = coveragePercent(count, total);
     const copy = REPORTING_TONE_META[tone];

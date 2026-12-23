@@ -3,15 +3,17 @@
 import { useMemo, useState } from "react";
 
 import { ArticleImage } from "@/components/ArticleImage";
+import { ArticleOriginLink } from "@/components/ArticleOriginLink";
 import { OutboundLink } from "@/components/OutboundLink";
 import { SourceDigestPanel } from "@/components/SourceDigestPanel";
 import { SourceOwnershipLine } from "@/components/SourceOwnershipLine";
 import { resolveArticleImageUrl } from "@/lib/article-image-url";
 import type { ArticleWithSource } from "@/lib/coverage";
 import {
+  coverageBarSpectrumCopy,
+  GOVERNMENT_COVERAGE_BAR_ORDER,
   PERSPECTIVE_META,
   spectrumCopy,
-  spectrumOrder,
   type CoverageSpectrumMode,
   type Perspective,
 } from "@/lib/perspectives";
@@ -20,6 +22,7 @@ import {
   REPORTING_TONE_META,
   REPORTING_TONE_ORDER,
   reportingToneForArticle,
+  type ReportingStoryContext,
   type ReportingTone,
 } from "@/lib/reporting-spectrum";
 import {
@@ -35,6 +38,8 @@ type HeaderMode = "hero" | "section";
 
 type Props = {
   articles: ArticleWithSource[];
+  /** Category for opinion / reporting bar buckets. */
+  storyContext?: ReportingStoryContext;
   /** Story detail uses a quiet section label (counts live in coverage block + tabs). */
   headerMode?: HeaderMode;
   /** Politics: government stance. Other stories: reporting flags. */
@@ -140,12 +145,15 @@ function ArticleFeedList({
                     </p>
                   </>
                 ) : (
-                  <OutboundLink
-                    href={article.url}
-                    className="mt-1.5 block text-sm leading-snug text-zinc-200 line-clamp-3 hover:text-zinc-50"
-                  >
-                    {article.headline}
-                  </OutboundLink>
+                  <>
+                    <OutboundLink
+                      href={article.url}
+                      className="mt-1.5 block text-sm leading-snug text-zinc-200 line-clamp-3 hover:text-zinc-50"
+                    >
+                      {article.headline}
+                    </OutboundLink>
+                    <ArticleOriginLink href={article.url} className="mt-2" />
+                  </>
                 )}
               </div>
             </div>
@@ -158,6 +166,7 @@ function ArticleFeedList({
 
 export function StoryArticleFeed({
   articles,
+  storyContext,
   headerMode = "hero",
   spectrumMode = "reporting",
 }: Props) {
@@ -169,28 +178,31 @@ export function StoryArticleFeed({
       unnamed_source: 0,
       sensational_headline: 0,
       no_flags: 0,
+      opinion: 0,
     } as Record<ReportingTone, number>;
     if (spectrumMode !== "reporting") return next;
     for (const article of articles) {
-      next[reportingToneForArticle(article)] += 1;
+      next[reportingToneForArticle(article, storyContext)] += 1;
     }
     return next;
-  }, [articles, spectrumMode]);
+  }, [articles, spectrumMode, storyContext]);
 
   const spectrumTabs =
     spectrumMode === "reporting"
       ? REPORTING_TONE_ORDER.filter((tone) => toneCounts[tone] > 0)
-      : spectrumOrder("government").filter((perspective) => counts[perspective] > 0);
+      : GOVERNMENT_COVERAGE_BAR_ORDER.filter((perspective) => counts[perspective] > 0);
 
   const filtered = useMemo(() => {
     const list =
       active === "all"
         ? articles
         : spectrumMode === "reporting"
-          ? articles.filter((article) => reportingToneForArticle(article) === active)
+          ? articles.filter(
+              (article) => reportingToneForArticle(article, storyContext) === active,
+            )
           : articles.filter((article) => article.perspective === active);
     return [...list].sort((a, b) => a.sourceName.localeCompare(b.sourceName, "en"));
-  }, [active, articles, spectrumMode]);
+  }, [active, articles, spectrumMode, storyContext]);
 
   const digestSnippets = useMemo(
     () =>
@@ -250,7 +262,9 @@ export function StoryArticleFeed({
           const copy =
             spectrumMode === "reporting"
               ? REPORTING_TONE_META[bucket as ReportingTone]
-              : spectrumCopy(bucket as Perspective, "government");
+              : bucket === "establishment" || bucket === "opposition" || bucket === "neutral"
+                ? coverageBarSpectrumCopy(bucket)
+                : spectrumCopy(bucket as Perspective, "government");
           const accent =
             spectrumMode === "reporting"
               ? REPORTING_TONE_META[bucket as ReportingTone].color

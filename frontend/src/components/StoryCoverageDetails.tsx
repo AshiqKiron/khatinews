@@ -11,9 +11,20 @@ import {
   factualityDisplayLabel,
   type CoverageLeanBucket,
 } from "@/lib/coverage";
-import { PERSPECTIVE_META, spectrumCopy, spectrumOrder } from "@/lib/perspectives";
+import {
+  coverageBarSpectrumCopy,
+  PERSPECTIVE_META,
+  spectrumCopy,
+  spectrumOrder,
+} from "@/lib/perspectives";
 import { formatRelativeTimeEn } from "@/lib/relative-time";
-import { REPORTING_TONE_META, REPORTING_TONE_ORDER, reportingStats } from "@/lib/reporting-spectrum";
+import {
+  FACTUAL_COVERAGE_COPY,
+  isFactualCoverageStory,
+  REPORTING_TONE_META,
+  REPORTING_TONE_ORDER,
+  reportingStats,
+} from "@/lib/reporting-spectrum";
 import { coverageSpectrumModeForStory } from "@/lib/story-topics";
 
 type Props = {
@@ -101,17 +112,28 @@ export function StoryCoverageDetails({
   const stats = coverageStats(story);
   if (!stats) return null;
 
+  const factual = isFactualCoverageStory(story);
   const spectrumMode = coverageSpectrumModeForStory(story);
   const reporting = spectrumMode === "reporting" ? reportingStats(story) : null;
-  const dominantCopy = reporting
-    ? REPORTING_TONE_META[reporting.dominantTone]
-    : spectrumCopy(stats.dominantPerspective, "government");
-  const dominantColor = reporting
-    ? REPORTING_TONE_META[reporting.dominantTone].color
-    : PERSPECTIVE_META[stats.dominantPerspective].color;
-  const dominantPercent = reporting ? reporting.dominantPercent : stats.dominantPercent;
+  const dominantCopy = factual
+    ? FACTUAL_COVERAGE_COPY
+    : reporting
+      ? REPORTING_TONE_META[reporting.dominantTone]
+      : stats.dominantPerspective === "establishment" ||
+          stats.dominantPerspective === "opposition" ||
+          stats.dominantPerspective === "neutral"
+        ? coverageBarSpectrumCopy(stats.dominantPerspective)
+        : spectrumCopy(stats.dominantPerspective, "government");
+  const dominantColor = factual
+    ? FACTUAL_COVERAGE_COPY.textColor
+    : reporting
+      ? REPORTING_TONE_META[reporting.dominantTone].color
+      : PERSPECTIVE_META[stats.dominantPerspective].color;
+  const dominantPercent = factual ? 100 : reporting ? reporting.dominantPercent : stats.dominantPercent;
   const lastUpdated = formatRelativeTimeEn(stats.lastUpdatedIso);
-  const perspectiveRows = reporting
+  const perspectiveRows = factual
+    ? []
+    : reporting
     ? REPORTING_TONE_ORDER.filter((tone) => reporting.counts[tone] > 0).map((tone) => ({
         id: tone,
         labelEn: REPORTING_TONE_META[tone].labelEn,
@@ -122,7 +144,12 @@ export function StoryCoverageDetails({
     : spectrumOrder("government")
         .filter((perspective) => perspective !== "international" || stats.counts.international > 0)
         .map((perspective) => {
-          const copy = spectrumCopy(perspective, "government");
+          const copy =
+            perspective === "establishment" ||
+            perspective === "opposition" ||
+            perspective === "neutral"
+              ? coverageBarSpectrumCopy(perspective)
+              : spectrumCopy(perspective, "government");
           return {
             id: perspective,
             labelEn: copy.labelEn,
@@ -140,11 +167,20 @@ export function StoryCoverageDetails({
     const topOwnerType = clusterTopOwnerType(story);
 
     const leanRows =
-      spectrumMode === "reporting" && reporting
+      factual
+        ? ([{ label: "Coverage type", value: FACTUAL_COVERAGE_COPY.labelEn }] as const)
+        : spectrumMode === "reporting" && reporting
         ? ([
-            { label: "Unverified claim", value: reporting.counts.unverified_claim },
-            { label: "Unnamed source", value: reporting.counts.unnamed_source },
-            { label: "Sensational headline", value: reporting.counts.sensational_headline },
+            {
+              label: REPORTING_TONE_META.sensational_headline.labelEn,
+              value: reporting.counts.sensational_headline,
+            },
+            {
+              label: REPORTING_TONE_META.unverified_claim.labelEn,
+              value: reporting.counts.unverified_claim,
+            },
+            { label: REPORTING_TONE_META.no_flags.labelEn, value: reporting.counts.no_flags },
+            { label: REPORTING_TONE_META.opinion.labelEn, value: reporting.counts.opinion },
           ] as const)
         : ([
             { label: "Leaning left", value: lean.left },
@@ -152,8 +188,9 @@ export function StoryCoverageDetails({
             { label: "Center", value: lean.center },
           ] as const);
 
-    const biasLine =
-      spectrumMode === "reporting" && reporting
+    const biasLine = factual
+      ? FACTUAL_COVERAGE_COPY.labelEn
+      : spectrumMode === "reporting" && reporting
         ? `${reporting.dominantPercent}% ${REPORTING_TONE_META[reporting.dominantTone].labelEn}`
         : `${leanDominant.percent}% ${LEAN_BUCKET_LABEL_EN[leanDominant.bucket]}`;
 
@@ -212,17 +249,32 @@ export function StoryCoverageDetails({
             <p className="mt-1 text-sm font-medium text-zinc-200">{lastUpdated}</p>
           </div>
           <div className="sm:text-right">
-            <p className="text-[11px] text-zinc-500">
-              <span className="font-bengali normal-case text-zinc-400">প্রধান ঝুঁক</span>
-              <span className="mt-0.5 block text-[10px] text-zinc-600">Leading lean</span>
-            </p>
-            <p className="mt-1 text-sm leading-snug text-zinc-300">
-              <span style={{ color: dominantColor }} className="font-semibold tabular-nums">
-                {dominantPercent}%
-              </span>{" "}
-              {dominantCopy.labelEn}
-            </p>
-            <p className="mt-0.5 font-bengali text-sm text-zinc-500">{dominantCopy.labelBn}</p>
+            {factual ? (
+              <>
+                <p className="text-[11px] text-zinc-500">
+                  <span className="font-bengali normal-case text-zinc-400">কভারেজের ধরন</span>
+                  <span className="mt-0.5 block text-[10px] text-zinc-600">Coverage type</span>
+                </p>
+                <p className="mt-1 font-bengali text-sm font-medium text-zinc-200">
+                  {FACTUAL_COVERAGE_COPY.labelBn}
+                </p>
+                <p className="mt-0.5 text-sm text-zinc-500">{FACTUAL_COVERAGE_COPY.labelEn}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] text-zinc-500">
+                  <span className="font-bengali normal-case text-zinc-400">প্রধান ঝুঁক</span>
+                  <span className="mt-0.5 block text-[10px] text-zinc-600">Leading lean</span>
+                </p>
+                <p className="mt-1 text-sm leading-snug text-zinc-300">
+                  <span style={{ color: dominantColor }} className="font-semibold tabular-nums">
+                    {dominantPercent}%
+                  </span>{" "}
+                  {dominantCopy.labelEn}
+                </p>
+                <p className="mt-0.5 font-bengali text-sm text-zinc-500">{dominantCopy.labelBn}</p>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -277,20 +329,31 @@ export function StoryCoverageDetails({
             </>
           )}
         </p>
-        <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-zinc-50">
-          <span style={{ color: dominantColor }}>{dominantPercent}%</span>{" "}
-          <span className="text-xl font-normal text-zinc-300">{dominantCopy.labelEn}</span>
-        </p>
-        <p className="mt-1 text-sm text-zinc-400">
-          {reporting
-            ? `${dominantPercent}% of sources are ${dominantCopy.labelEn.toLowerCase()}`
-            : `${dominantPercent}% of sources lean ${dominantCopy.labelEn.toLowerCase()}`}
-          <span className="mt-0.5 block font-bengali text-zinc-500">
-            {reporting
-              ? `${dominantPercent}% উৎস ${dominantCopy.labelBn}`
-              : `${dominantPercent}% উৎস ${dominantCopy.labelBn} দিকে ঝুঁকছে`}
-          </span>
-        </p>
+        {factual ? (
+          <p className="mt-2 font-bengali text-2xl font-semibold text-zinc-50">
+            {FACTUAL_COVERAGE_COPY.labelBn}
+            <span className="mt-1 block text-base font-normal text-zinc-400">
+              {FACTUAL_COVERAGE_COPY.labelEn}
+            </span>
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-zinc-50">
+              <span style={{ color: dominantColor }}>{dominantPercent}%</span>{" "}
+              <span className="text-xl font-normal text-zinc-300">{dominantCopy.labelEn}</span>
+            </p>
+            <p className="mt-1 text-sm text-zinc-400">
+              {reporting
+                ? `${dominantPercent}% of sources are ${dominantCopy.labelEn.toLowerCase()}`
+                : `${dominantPercent}% of sources lean ${dominantCopy.labelEn.toLowerCase()}`}
+              <span className="mt-0.5 block font-bengali text-zinc-500">
+                {reporting
+                  ? `${dominantPercent}% উৎস ${dominantCopy.labelBn}`
+                  : `${dominantPercent}% উৎস ${dominantCopy.labelBn} দিকে ঝুঁকছে`}
+              </span>
+            </p>
+          </>
+        )}
       </div>
     </section>
   );

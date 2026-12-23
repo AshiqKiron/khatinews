@@ -21,10 +21,11 @@ type Props = {
 
 function groupArticlesByTone(
   articles: ArticleWithSource[],
+  story: Story,
 ): Partial<Record<ReportingTone, ArticleWithSource[]>> {
   const grouped: Partial<Record<ReportingTone, ArticleWithSource[]>> = {};
   for (const article of articles) {
-    const tone = reportingToneForArticle(article);
+    const tone = reportingToneForArticle(article, story);
     const bucket = grouped[tone] ?? [];
     bucket.push(article);
     grouped[tone] = bucket;
@@ -33,7 +34,7 @@ function groupArticlesByTone(
 }
 
 function ReportingToneComparison({ story, articles = [] }: Props) {
-  const grouped = useMemo(() => groupArticlesByTone(articles), [articles]);
+  const grouped = useMemo(() => groupArticlesByTone(articles, story), [articles, story]);
   const tones = REPORTING_TONE_ORDER.filter((tone) => (grouped[tone]?.length ?? 0) > 0);
 
   if (tones.length === 0) {

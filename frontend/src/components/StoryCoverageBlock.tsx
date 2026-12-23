@@ -3,8 +3,13 @@
 import { CoverageBar } from "@/components/CoverageBar";
 import type { Story } from "@/lib/demo-data";
 import { coverageStats } from "@/lib/coverage";
-import { PERSPECTIVE_META, spectrumCopy } from "@/lib/perspectives";
-import { REPORTING_TONE_META, reportingStats } from "@/lib/reporting-spectrum";
+import { coverageBarSpectrumCopy, PERSPECTIVE_META } from "@/lib/perspectives";
+import {
+  FACTUAL_COVERAGE_COPY,
+  isFactualCoverageStory,
+  REPORTING_TONE_META,
+  reportingStats,
+} from "@/lib/reporting-spectrum";
 import { coverageSpectrumModeForStory } from "@/lib/story-topics";
 
 type Props = {
@@ -13,6 +18,11 @@ type Props = {
 };
 
 function coverageCaption(story: Story): string | null {
+  if (isFactualCoverageStory(story)) {
+    const total = story.articles.length;
+    return `${total}টি উৎস · ${FACTUAL_COVERAGE_COPY.labelBn}`;
+  }
+
   const mode = coverageSpectrumModeForStory(story);
   if (mode === "reporting") {
     const stats = reportingStats(story);
@@ -46,8 +56,11 @@ function coverageCaption(story: Story): string | null {
   }
 
   if (stats.dominantPercent >= 45 && stats.total >= 2) {
-    const copy = spectrumCopy(stats.dominantPerspective, "government");
-    return `${stats.total}টি উৎস · ${stats.dominantPercent}% ${copy.labelBn} দিকে ঝুঁক`;
+    const lean = stats.dominantPerspective;
+    if (lean === "establishment" || lean === "opposition" || lean === "neutral") {
+      const copy = coverageBarSpectrumCopy(lean);
+      return `${stats.total}টি উৎস · ${stats.dominantPercent}% ${copy.labelBn}`;
+    }
   }
 
   return `${stats.total}টি উৎস`;

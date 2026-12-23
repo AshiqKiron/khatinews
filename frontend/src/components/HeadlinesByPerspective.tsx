@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import { ArticleOriginLink } from "@/components/ArticleOriginLink";
 import { OutboundLink } from "@/components/OutboundLink";
 import { PerspectiveSectionHeader } from "@/components/PerspectiveSectionHeader";
 import { ReportingFlagBadges } from "@/components/ReportingFlagBadges";
@@ -55,7 +56,20 @@ function HeadlineList({
 }) {
   return (
     <ul className="divide-y divide-zinc-800/80">
-      {items.map((article) => (
+      {items.map((article) => {
+        const trackOutbound = () => {
+          if (!storySlug) return;
+          recordArticleClick({
+            storySlug,
+            url: article.url,
+            sourceId: article.sourceId,
+            sourceName: article.sourceName,
+            perspective: article.perspective,
+            biasScore: article.biasScore ?? null,
+          });
+        };
+
+        return (
         <li key={article.url} className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium text-zinc-300">{article.sourceName}</span>
@@ -65,28 +79,26 @@ function HeadlineList({
             </span>
           </div>
           <SourceOwnershipLine ownership={article.mediaOwnership} className="mt-0.5" />
-          <OutboundLink
-            href={article.url}
-            className="mt-1 block text-sm leading-snug text-zinc-100 hover:text-zinc-50"
-            onClick={() => {
-              if (!storySlug) return;
-              recordArticleClick({
-                storySlug,
-                url: article.url,
-                sourceId: article.sourceId,
-                sourceName: article.sourceName,
-                perspective: article.perspective,
-                biasScore: article.biasScore ?? null,
-              });
-            }}
-          >
-            {article.headline}
-          </OutboundLink>
+          {article.removedAt ? (
+            <p className="mt-1 text-sm leading-snug text-zinc-100 line-clamp-3">{article.headline}</p>
+          ) : (
+            <OutboundLink
+              href={article.url}
+              className="mt-1 block text-sm leading-snug text-zinc-100 hover:text-zinc-50"
+              onClick={trackOutbound}
+            >
+              {article.headline}
+            </OutboundLink>
+          )}
+          {!article.removedAt ? (
+            <ArticleOriginLink href={article.url} className="mt-2" onClick={trackOutbound} />
+          ) : null}
           {article.framingNote ? (
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">{article.framingNote}</p>
           ) : null}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

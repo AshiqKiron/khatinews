@@ -18,7 +18,7 @@ const HOVER_CONTEXT_BN = "এই সংবাদ";
 export function CoverageBar({ story, compact }: Props) {
   const [active, setActive] = useState<string | null>(null);
   const total = story.articles.length || 1;
-  const segments = coverageSegmentsForStory(story);
+  const segments = coverageSegmentsForStory(story).filter((segment) => segment.width > 0);
 
   if (segments.length === 0) {
     return null;

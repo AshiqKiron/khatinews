@@ -90,6 +90,17 @@ export function safeHttpUrl(
   return parsed.href;
 }
 
+/** Display hostname for an outbound article link (strips www). */
+export function publicArticleHostname(url: string | null | undefined): string | null {
+  const safe = safeHttpUrl(url);
+  if (!safe) return null;
+  try {
+    return new URL(safe).hostname.replace(/^www\./i, "");
+  } catch {
+    return null;
+  }
+}
+
 const IMAGE_EXT_ALLOW = new Set([
   ".jpg",
   ".jpeg",

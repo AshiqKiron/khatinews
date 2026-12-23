@@ -95,7 +95,7 @@ export const STANCE_CRITICAL: Perspective = "opposition";
 export const STANCE_NO_LEAN: Perspective = "neutral";
 
 export type ReportingFlag = "unverified_claim" | "sensational_headline" | "unnamed_source";
-export type ReportingTone = ReportingFlag | "no_flags";
+export type ReportingTone = ReportingFlag | "no_flags" | "opinion";
 
 function banglaTokenToPattern(token: string): string {
   const escaped = normalizeBangla(token).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

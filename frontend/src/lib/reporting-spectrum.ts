@@ -1,5 +1,7 @@
 import { type Story, type StoryArticle } from "@/lib/demo-data";
+import type { CoverageSpectrumMode } from "@/lib/perspectives";
 import { SPECTRUM_TAGS } from "@/lib/spectrum-matcher";
+import { coverageSpectrumModeForStory, topicIdForStory } from "@/lib/story-topics";
 import {
   isSensationalHeadlineText,
   isUnnamedSourceText,
@@ -10,13 +12,18 @@ import {
 
 export type { ReportingFlag, ReportingTone };
 
-/** How a non-political story is tagged. Multi-badge flags; bar uses one primary. */
-export const REPORTING_TONE_ORDER: ReportingTone[] = [
-  "unverified_claim",
-  "unnamed_source",
+export type ReportingStoryContext = Pick<Story, "category" | "categoryBn">;
+
+/** Bar segment order (left → right): clickbait → unverified → factual → opinion. */
+export const REPORTING_BAR_TONE_ORDER: ReportingTone[] = [
   "sensational_headline",
+  "unverified_claim",
   "no_flags",
+  "opinion",
 ];
+
+/** Filters / comparison columns — same buckets as the bar (unnamed stays badge-only). */
+export const REPORTING_TONE_ORDER: ReportingTone[] = [...REPORTING_BAR_TONE_ORDER];
 
 export const REPORTING_FLAG_ORDER: ReportingFlag[] = [
   "unverified_claim",
@@ -34,13 +41,42 @@ export type ReportingToneCopy = {
 
 const FLAG_META = SPECTRUM_TAGS.reporting_flags;
 
+/** Story-level chip when non-political coverage has no reporting flags (scores, listings, forecasts). */
+export const FACTUAL_COVERAGE_COPY = {
+  labelEn: "Factual",
+  labelBn: "তথ্যভিত্তিক",
+  fill: "#D4D4D8",
+  textColor: "#3F3F46",
+} as const;
+
 export const REPORTING_TONE_META: Record<ReportingTone, ReportingToneCopy> = {
+  sensational_headline: {
+    labelEn: "Clickbait",
+    labelBn: FLAG_META.sensational_headline.label_bn,
+    shortLabelEn: "Clickbait",
+    shortLabelBn: "চটকদার",
+    color: "#8B5CF6",
+  },
   unverified_claim: {
-    labelEn: FLAG_META.unverified_claim.label_en,
-    labelBn: FLAG_META.unverified_claim.label_bn,
+    labelEn: "Unverified",
+    labelBn: "যাচাই হয়নি",
     shortLabelEn: "Unverified",
-    shortLabelBn: "অযাচাইকৃত",
+    shortLabelBn: "যাচাই হয়নি",
     color: "#E67A22",
+  },
+  no_flags: {
+    labelEn: FACTUAL_COVERAGE_COPY.labelEn,
+    labelBn: FACTUAL_COVERAGE_COPY.labelBn,
+    shortLabelEn: "Factual",
+    shortLabelBn: "তথ্যভিত্তিক",
+    color: "#787880",
+  },
+  opinion: {
+    labelEn: "Opinion",
+    labelBn: "মতামত",
+    shortLabelEn: "Opinion",
+    shortLabelBn: "মতামত",
+    color: "#64748B",
   },
   unnamed_source: {
     labelEn: FLAG_META.unnamed_source.label_en,
@@ -48,20 +84,6 @@ export const REPORTING_TONE_META: Record<ReportingTone, ReportingToneCopy> = {
     shortLabelEn: "Unnamed",
     shortLabelBn: "নামহীন সূত্র",
     color: "#D4A017",
-  },
-  sensational_headline: {
-    labelEn: FLAG_META.sensational_headline.label_en,
-    labelBn: FLAG_META.sensational_headline.label_bn,
-    shortLabelEn: "Sensational",
-    shortLabelBn: "চটকদার",
-    color: "#8B5CF6",
-  },
-  no_flags: {
-    labelEn: FLAG_META.no_flags.label_en,
-    labelBn: FLAG_META.no_flags.label_bn || "ফ্ল্যাগ নেই",
-    shortLabelEn: "No flags",
-    shortLabelBn: "ফ্ল্যাগ নেই",
-    color: "#787880",
   },
 };
 
@@ -84,28 +106,64 @@ export function reportingFlagsForArticle(
   return flags;
 }
 
-/** Primary tag for the coverage bar (exclusive so segments sum to 100%). */
+function isOpinionStory(story?: ReportingStoryContext): boolean {
+  if (!story) return false;
+  return topicIdForStory(story as Story) === "opinion";
+}
+
+/**
+ * Primary bar bucket (exclusive). Unverified beats clickbait when both match (typical rumor posts).
+ * Unnamed sources stay badge-only and count as factual on the bar.
+ */
 export function reportingToneForArticle(
   article: Pick<StoryArticle, "headline" | "excerpt" | "sourceId" | "sourceName" | "isRumor">,
+  story?: ReportingStoryContext,
 ): ReportingTone {
   const flags = reportingFlagsForArticle(article);
   if (flags.includes("unverified_claim")) return "unverified_claim";
   if (flags.includes("sensational_headline")) return "sensational_headline";
-  if (flags.includes("unnamed_source")) return "unnamed_source";
+  if (isOpinionStory(story)) return "opinion";
   return "no_flags";
 }
 
+export function isFactualReportingArticles(
+  articles: readonly Pick<
+    StoryArticle,
+    "headline" | "excerpt" | "sourceId" | "sourceName" | "isRumor"
+  >[],
+  spectrumMode: CoverageSpectrumMode,
+  story?: ReportingStoryContext,
+): boolean {
+  if (spectrumMode !== "reporting" || articles.length === 0) return false;
+  for (const article of articles) {
+    if (reportingToneForArticle(article, story) !== "no_flags") return false;
+  }
+  return true;
+}
+
+/** Every source sits in the factual bar bucket (no clickbait / unverified / opinion mix). */
+export function isFactualCoverageStory(
+  story: Pick<Story, "articles" | "category" | "categoryBn">,
+): boolean {
+  return isFactualReportingArticles(
+    story.articles,
+    coverageSpectrumModeForStory(story),
+    story,
+  );
+}
+
 export function reportingCounts(
-  story: Pick<Story, "articles">,
+  story: Pick<Story, "articles" | "category" | "categoryBn">,
 ): Record<ReportingTone, number> {
   const counts: Record<ReportingTone, number> = {
     unverified_claim: 0,
     unnamed_source: 0,
     sensational_headline: 0,
     no_flags: 0,
+    opinion: 0,
   };
   for (const article of story.articles) {
-    counts[reportingToneForArticle(article)] += 1;
+    counts[reportingToneForArticle(article, story)] += 1;
   }
   return counts;
 }
@@ -119,12 +177,14 @@ export type ReportingStats = {
 
 const DOMINANT_TIE_BREAK: ReportingTone[] = [
   "no_flags",
-  "unnamed_source",
+  "opinion",
   "sensational_headline",
   "unverified_claim",
 ];
 
-export function reportingStats(story: Pick<Story, "articles">): ReportingStats | null {
+export function reportingStats(
+  story: Pick<Story, "articles" | "category" | "categoryBn">,
+): ReportingStats | null {
   if (story.articles.length === 0) return null;
   const counts = reportingCounts(story);
   const total = story.articles.length;
@@ -132,8 +192,7 @@ export function reportingStats(story: Pick<Story, "articles">): ReportingStats |
   for (const tone of REPORTING_TONE_ORDER) {
     if (counts[tone] > best) best = counts[tone];
   }
-  const dominantTone =
-    DOMINANT_TIE_BREAK.find((tone) => counts[tone] === best) ?? "unnamed_source";
+  const dominantTone = DOMINANT_TIE_BREAK.find((tone) => counts[tone] === best) ?? "no_flags";
   return {
     total,
     counts,

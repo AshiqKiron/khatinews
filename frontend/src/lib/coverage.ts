@@ -91,7 +91,7 @@ export function coverageCounts(story: Story, options?: EnrichArticlesOptions): R
       (article.sourceName || article.biasScore !== undefined
         ? { sourceName: article.sourceName, biasScore: article.biasScore }
         : undefined);
-    counts[articlePerspective(article, options?.lookup, meta)] += 1;
+    counts[articlePerspective(story, article, options?.lookup, meta)] += 1;
   }
   return counts;
 }
