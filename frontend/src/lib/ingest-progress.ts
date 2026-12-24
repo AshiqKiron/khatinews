@@ -26,7 +26,11 @@ function labelFromStatus(status: IngestJobStatus): string {
   if (status.status === "PROGRESS") {
     const current = status.progress_current;
     const total = status.progress_total;
+    const outlet = status.progress_source_name?.trim();
     if (typeof current === "number" && typeof total === "number" && total > 0) {
+      if (outlet) {
+        return `Pulling feeds: ${outlet} (${current} / ${total} outlets)…`;
+      }
       return `Pulling feeds (${current} / ${total} outlets)…`;
     }
     return "Pulling feeds…";
@@ -58,6 +62,21 @@ export class IngestPollCancelled extends Error {
     super("Ingest poll cancelled.");
     this.name = "IngestPollCancelled";
   }
+}
+
+/** Read the held inline SUCCESS payload when jobs/current already returned 204. */
+export async function fetchHeldInlineIngestResult(
+  fetchStatus: (id: string) => Promise<IngestJobStatus>,
+): Promise<IngestResponse | null> {
+  try {
+    const status = await fetchStatus(INLINE_INGEST_JOB_ID);
+    if (status.status === "SUCCESS" && status.result) {
+      return status.result;
+    }
+  } catch {
+    // Caller may still refresh ingest history.
+  }
+  return null;
 }
 
 export async function pollAdminIngestJob(

@@ -1,8 +1,13 @@
-import type { Story } from "@/lib/demo-data";
+import { getStoryBySlug, type Story } from "@/lib/demo-data";
 import { hydrateClientStories, hydrateClientStory } from "@/lib/client-story-hydrate";
+import { richestArticleList } from "@/lib/feed-cluster-hydrate";
 
-const TOP_STORIES_KEY = "shorup:top-stories:v5";
-const LEGACY_TOP_STORIES_KEY = "shorup:top-stories:v2";
+const TOP_STORIES_KEY = "shorup:top-stories:v10";
+const LEGACY_TOP_STORIES_KEYS = [
+  "shorup:top-stories:v9",
+  "shorup:top-stories:v8",
+  "shorup:top-stories:v2",
+] as const;
 const STORY_KEY_PREFIX = "shorup:story:v1:";
 const TOP_FETCHED_AT_KEY = "shorup:top-stories-fetched-at:v1";
 
@@ -30,7 +35,7 @@ export function storyFingerprint(story: Story): string {
     .sort()
     .join("|");
   const perspectiveSig = Object.keys(story.perspectiveSummaries).sort().join(",");
-  return `${story.slug}:${story.updatedAt}:${story.title}:${story.titleBn}:${story.articles.length}:${articleSig}:${perspectiveSig}`;
+  return `${story.slug}:${story.topicId ?? ""}:${story.updatedAt}:${story.title}:${story.titleBn}:${story.category}:${story.articles.length}:${articleSig}:${perspectiveSig}`;
 }
 
 export function storiesListFingerprint(stories: Story[]): string {
@@ -60,21 +65,25 @@ export function readTopStoriesCache(): TopStoriesCache | null {
     };
   }
 
-  const legacy = readRawTopStoriesCache(LEGACY_TOP_STORIES_KEY);
-  if (!legacy) return null;
+  for (const legacyKey of LEGACY_TOP_STORIES_KEYS) {
+    const legacy = readRawTopStoriesCache(legacyKey);
+    if (!legacy) continue;
 
-  const stories = hydrateClientStories(legacy.stories);
-  writeTopStoriesCache(stories);
-  try {
-    localStorage.removeItem(LEGACY_TOP_STORIES_KEY);
-  } catch {
-    /* ignore */
+    const stories = hydrateClientStories(legacy.stories);
+    writeTopStoriesCache(stories);
+    try {
+      localStorage.removeItem(legacyKey);
+    } catch {
+      /* ignore */
+    }
+    return {
+      stories,
+      fingerprint: storiesListFingerprint(stories),
+      fetchedAt: legacy.fetchedAt,
+    };
   }
-  return {
-    stories,
-    fingerprint: storiesListFingerprint(stories),
-    fetchedAt: legacy.fetchedAt,
-  };
+
+  return null;
 }
 
 export function writeTopStoriesCache(stories: Story[], total?: number): void {
@@ -118,17 +127,19 @@ export function writeStoryCache(story: Story): void {
   }
 }
 
-/** Merge API feed into cache: prefer incoming fields; keep articles when API row is empty. */
+/** Merge API feed into cache: prefer incoming metadata; keep the fullest cluster (cached, demo, or API) per slug. */
 export function mergeStoryLists(cached: Story[], incoming: Story[]): Story[] {
   const bySlug = new Map(cached.map((s) => [s.slug, s]));
   return incoming.map((next) => {
     const prev = bySlug.get(next.slug);
-    const merged =
-      prev && next.articles.length === 0 && prev.articles.length > 0
-        ? { ...prev, ...next, articles: prev.articles }
-        : prev
-          ? { ...prev, ...next }
-          : next;
-    return hydrateClientStory(merged);
+    const demo = getStoryBySlug(next.slug);
+    const demoStory = demo ? hydrateClientStory(demo) : undefined;
+    const articles = richestArticleList(
+      ...(prev ? [prev] : []),
+      ...(demoStory ? [demoStory] : []),
+      next,
+    );
+    const shell = prev ?? demoStory ?? next;
+    return hydrateClientStory({ ...shell, ...next, articles });
   });
 }

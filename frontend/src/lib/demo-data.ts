@@ -69,6 +69,8 @@ export type Story = {
   summaryBullets?: string[];
   category: string;
   categoryBn: string;
+  /** Ingest topic id from API (`clusters.topic_id`); preferred over English category labels. */
+  topicId?: string;
   isBlindspot: boolean;
   blindspotPerspective?: Perspective;
   perspectiveSummaries: Partial<Record<Perspective, string>>;

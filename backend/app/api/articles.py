@@ -22,6 +22,7 @@ def article_to_feed_read(article: Article) -> ArticleFeedRead:
         cluster_slug=cluster.slug if cluster is not None else None,
         cluster_category=cluster.category if cluster is not None else None,
         cluster_category_bn=cluster.category_bn if cluster is not None else None,
+        cluster_topic_id=cluster.topic_id if cluster is not None else None,
         social_preview_image_url=article.social_preview_image_url,
     )
 

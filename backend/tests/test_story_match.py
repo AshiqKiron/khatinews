@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import unittest
 
-from app.services.story_match import cross_lingual_score, prefer_bangla_title
+from app.services.story_match import (
+    cross_lingual_score,
+    headline_story_match_score,
+    prefer_bangla_title,
+)
 
 _MATCH = 0.42
 
 
 def _joins(a: str, b: str) -> bool:
-    return cross_lingual_score(a, b) >= _MATCH
+    return headline_story_match_score(a, b) >= _MATCH
 
 
 class StoryMatchTests(unittest.TestCase):
@@ -114,6 +118,22 @@ class StoryMatchTests(unittest.TestCase):
             _joins(
                 "Abahani take the Dhaka derby by a single goal",
                 "আবাহনী–মোহামেডানের ডার্বিতে জয় আবাহনীর",
+            )
+        )
+
+    def test_hasina_bn_en_headlines_join(self) -> None:
+        self.assertTrue(
+            _joins(
+                "শেখ হাসিনাকে যারা মদদ দিচ্ছে, তারা বোকার স্বর্গে বাস করছে: রিজভী",
+                "Rizvi says Hasina aides live in a fool's paradise",
+            )
+        )
+
+    def test_rewritten_bangla_politics_headlines_join(self) -> None:
+        self.assertTrue(
+            _joins(
+                "নিষিদ্ধ ছাত্রলীগের ঝটিকা মিছিলে ছাত্রদলের ধাওয়া, দুই নেতা আটক",
+                "ছাত্রলীগের মিছিলে ছাত্রদলের হামলা, দু’জন আটক",
             )
         )
 

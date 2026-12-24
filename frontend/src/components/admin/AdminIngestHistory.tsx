@@ -73,28 +73,37 @@ export function AdminIngestHistory({ initialRuns = [] }: Props) {
   const [runs, setRuns] = useState<AdminIngestRun[]>(initialRuns);
   const [refreshError, setRefreshError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch("/api/admin/ingest-runs", { cache: "no-store" });
-      if (!response.ok) {
-        if (response.status !== 404) {
-          setRefreshError("Could not refresh ingest history.");
-        }
-        return;
+  const load = useCallback(async (attempts = 1) => {
+    const tries = Math.max(1, attempts);
+    let lastError: string | null = null;
+    for (let attempt = 0; attempt < tries; attempt += 1) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
       }
-      const data = (await response.json()) as AdminIngestRun[];
-      if (!Array.isArray(data)) return;
-      setRuns((current) => mergeIngestRuns(current, data));
-      setRefreshError(null);
-    } catch {
-      setRefreshError("Could not refresh ingest history.");
+      try {
+        const response = await fetch("/api/admin/ingest-runs", { cache: "no-store" });
+        if (!response.ok) {
+          if (response.status !== 404) {
+            lastError = "Could not refresh ingest history.";
+          }
+          continue;
+        }
+        const data = (await response.json()) as AdminIngestRun[];
+        if (!Array.isArray(data)) continue;
+        setRuns((current) => mergeIngestRuns(current, data));
+        setRefreshError(null);
+        return;
+      } catch {
+        lastError = "Could not refresh ingest history.";
+      }
     }
+    if (lastError) setRefreshError(lastError);
   }, []);
 
   useEffect(() => {
     void load();
     function onRefresh() {
-      void load();
+      void load(3);
     }
     window.addEventListener("shorup:admin-refresh", onRefresh);
     return () => window.removeEventListener("shorup:admin-refresh", onRefresh);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { HomeArchiveLink } from "@/components/HomeArchiveLink";
 import { HomeFeaturedBlock } from "@/components/HomeFeaturedBlock";
@@ -16,7 +16,13 @@ import {
   writeTopStoriesCache,
 } from "@/lib/client-story-cache";
 import { hydrateClientStories } from "@/lib/client-story-hydrate";
-import { DEMO_STORIES, TAKEN_DOWN_PREVIEW_SLUG, type Story } from "@/lib/demo-data";
+import {
+  fetchHydratedClusterStory,
+  mergeHydratedClusterStory,
+  storyNeedsClusterHydrate,
+} from "@/lib/feed-cluster-hydrate";
+import { homeFeedDemoStories } from "@/lib/home-feed-demo";
+import { TAKEN_DOWN_PREVIEW_SLUG, type Story } from "@/lib/demo-data";
 import { HOME_TOP_STORIES_LIMIT } from "@/lib/subscription-features";
 import { useProAccess } from "@/lib/use-pro-access";
 import { FIRST_HEADLINE_PREVIEW_SLUG } from "@/lib/first-headline";
@@ -30,17 +36,18 @@ import {
   type StoryTopicId,
 } from "@/lib/story-topics";
 
-const INITIAL_STORIES = hydrateClientStories(DEMO_STORIES.slice(0, HOME_TOP_STORIES_LIMIT));
+const DEMO_FEED = homeFeedDemoStories();
 
 export function HomeStoryGridClient() {
   const searchParams = useSearchParams();
-  const [stories, setStories] = useState<Story[]>(INITIAL_STORIES);
+  const [stories, setStories] = useState<Story[]>(DEMO_FEED);
   const [activeTopicId, setActiveTopicId] = useState<StoryTopicId>("all");
   const { isPro, proKnown } = useProAccess();
   const [feedTotal, setFeedTotal] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const clusterHydrateAttempted = useRef(new Set<string>());
 
   useLayoutEffect(() => {
     const cached = readTopStoriesCache();
@@ -61,6 +68,7 @@ export function HomeStoryGridClient() {
     const cached = readTopStoriesCache();
     if (
       cached &&
+      cached.stories.length > 0 &&
       isTopStoriesCacheFresh(cached.fetchedAt) &&
       cached.stories.length >= HOME_TOP_STORIES_LIMIT &&
       typeof cached.total === "number"
@@ -89,26 +97,41 @@ export function HomeStoryGridClient() {
           return;
         }
 
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (!cancelled) {
+            setStories((prev) => (prev.length > 0 ? prev : DEMO_FEED));
+          }
+          return;
+        }
 
         const payload = (await response.json()) as { stories?: Story[]; total?: number };
-        if (cancelled || !payload.stories?.length) return;
+        if (cancelled) return;
+        if (!payload.stories?.length) {
+          setStories((prev) => (prev.length > 0 ? prev : DEMO_FEED));
+          return;
+        }
 
-        const merged = cached ? mergeStoryLists(cached.stories, payload.stories) : payload.stories;
+        const baseline = cached?.stories.length ? cached.stories : DEMO_FEED;
+        const merged = mergeStoryLists(baseline, payload.stories);
         writeTopStoriesCache(merged, payload.total);
         if (typeof payload.total === "number") setFeedTotal(payload.total);
         setStories((prev) => {
           if (prev.length === merged.length && prev.every((s, i) => s.slug === merged[i]?.slug)) {
             const same = prev.every((s, i) => {
               const next = merged[i];
-              return next && s.updatedAt === next.updatedAt && s.articles.length === next.articles.length;
+              return (
+                next &&
+                s.updatedAt === next.updatedAt &&
+                s.topicId === next.topicId &&
+                s.articles.length === next.articles.length
+              );
             });
             if (same) return prev;
           }
           return merged;
         });
       } catch {
-        /* keep demo / cached feed */
+        if (!cancelled) setStories((prev) => (prev.length > 0 ? prev : DEMO_FEED));
       } finally {
         if (!cancelled) setRefreshing(false);
       }
@@ -122,6 +145,38 @@ export function HomeStoryGridClient() {
   useEffect(() => {
     applyQuietHeadlineEditsFromStories(stories);
   }, [stories]);
+
+  useEffect(() => {
+    const pending = stories.filter(
+      (story) =>
+        storyNeedsClusterHydrate(story) && !clusterHydrateAttempted.current.has(story.slug),
+    );
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    for (const story of pending) {
+      clusterHydrateAttempted.current.add(story.slug);
+    }
+
+    void Promise.all(
+      pending.map(async (story) => {
+        const hydrated = await fetchHydratedClusterStory(story.slug);
+        if (!hydrated || cancelled) return;
+        if (hydrated.articles.length <= story.articles.length) return;
+        setStories((current) => {
+          const next = current.map((row) =>
+            row.slug === story.slug ? mergeHydratedClusterStory(row, hydrated) : row,
+          );
+          writeTopStoriesCache(next, feedTotal ?? undefined);
+          return next;
+        });
+      }),
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stories, feedTotal]);
 
   const visibleTopicIds = useMemo(() => visibleTopicIdsForStories(stories), [stories]);
 
@@ -225,6 +280,11 @@ export function HomeStoryGridClient() {
               </Link>
             </p>
           </div>
+          ) : null}
+          {stories.length === 0 && refreshing ? (
+            <p className="text-sm text-zinc-500">
+              Loading stories… <span className="font-bengali">খবর লোড হচ্ছে…</span>
+            </p>
           ) : null}
           <div className="home-editorial-grid">
             {gridStories.map((story) => (

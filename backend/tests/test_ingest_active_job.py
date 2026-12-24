@@ -133,15 +133,18 @@ def test_inline_ingest_stays_visible_until_it_finishes() -> None:
             clusters_updated=0,
         )
     )
-    assert inline_ingest_status() is not None
-    assert inline_ingest_status().status == "PROGRESS"
-    finish_inline_ingest()
     finished = inline_ingest_status()
     assert finished is not None
     assert finished.status == "SUCCESS"
     assert finished.result is not None
     assert finished.result.articles_created == 2
-    assert inline_ingest_status() is None
+    # Held result stays readable for other admin polls (e.g. jobs/current + jobs/inline).
+    again = inline_ingest_status()
+    assert again is not None
+    assert again.status == "SUCCESS"
+    finish_inline_ingest()
+    assert inline_ingest_status() is not None
+    assert inline_ingest_status().status == "SUCCESS"
 
 
 def test_worker_snapshot_picks_the_ingest_task() -> None:

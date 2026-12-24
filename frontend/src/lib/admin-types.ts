@@ -96,5 +96,6 @@ export type IngestJobStatus = {
   error: string | null;
   progress_current?: number | null;
   progress_total?: number | null;
+  progress_source_name?: string | null;
   source_outcomes?: IngestSourceOutcome[];
 };

@@ -65,9 +65,12 @@ export function resolveArticlePerspective(
   if (overrides?.topicId && overrides.topicId !== "politics") {
     return "neutral";
   }
+  const stored = overrides?.perspective;
+  if (stored === "establishment" || stored === "opposition") {
+    return stored;
+  }
   const inferred = inferGovernmentPerspective(overrides?.headline ?? "", overrides?.excerpt);
   if (inferred !== "neutral") return inferred;
-  const stored = overrides?.perspective;
   if (stored && stored !== "international") return stored;
   return "neutral";
 }

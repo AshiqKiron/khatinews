@@ -210,6 +210,48 @@ const UNNAMED_EXCLUDE = (flags.unnamed_source.exclude_bn ?? []).map(
 
 export const INTERNATIONAL_SOURCE_NAMES = new Set(overlay.outlets);
 
+const TOPIC_POLITICS = "politics";
+
+type CompiledTopicItem = {
+  id: string;
+  en: RegExp | null;
+  bn: RegExp | null;
+};
+
+const COMPILED_TOPICS: CompiledTopicItem[] = (SPECTRUM_TAGS.topics.match_order ?? []).flatMap(
+  (topicId) => {
+    const block = SPECTRUM_TAGS.topics[topicId];
+    if (!block || typeof block === "string" || Array.isArray(block)) return [];
+    return [
+      {
+        id: topicId,
+        en: compilePhrases(block.en, true),
+        bn: compilePhrases(block.bn, false),
+      },
+    ];
+  },
+);
+
+function topicPhraseHits(pattern: RegExp | null, text: string): boolean {
+  if (!pattern || !text.trim()) return false;
+  return matchCount(pattern, normalizeBangla(text)).length > 0;
+}
+
+/** Backend `first_matching_topic_id` — word-boundary BN/EN phrases, not substring `includes`. */
+export function firstMatchingTopicId(haystack: string): string | null {
+  if (!haystack.trim()) return null;
+  const hits: string[] = [];
+  for (const item of COMPILED_TOPICS) {
+    if (topicPhraseHits(item.en, haystack) || topicPhraseHits(item.bn, haystack)) {
+      hits.push(item.id);
+    }
+  }
+  if (hits.length === 0) return null;
+  const desks = hits.filter((id) => id !== TOPIC_POLITICS);
+  if (desks.length > 0) return desks[0]!;
+  return hits[0]!;
+}
+
 export const INTERNATIONAL_OUTLET_COPY = {
   labelEn: overlay.label_en,
   labelBn: overlay.label_bn,

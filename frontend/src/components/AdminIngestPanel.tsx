@@ -19,6 +19,7 @@ import {
   INGEST_POLL_MAX_MS,
   INGEST_POLL_MS,
   IngestPollCancelled,
+  fetchHeldInlineIngestResult,
   isIngestJobActive,
   pollAdminIngestJob,
   snapshotFromIngestStatus,
@@ -169,17 +170,33 @@ export function AdminIngestPanel({ initialSchedule = null, initialRuns = [], sou
       setLoading(true);
       setError(null);
       const started = Date.now();
+      let sawActiveJob = false;
       try {
         while (Date.now() - started < INGEST_POLL_MAX_MS) {
           if (cancelled()) return;
           const response = await fetch("/api/admin/ingest/jobs/current", { cache: "no-store" });
           if (cancelled()) return;
           if (response.status === 204) {
-            setProgressPercent(100);
-            setRunStatusLabel("Ingest finished.");
-            window.dispatchEvent(new CustomEvent("shorup:admin-refresh"));
+            if (sawActiveJob) {
+              const held = await fetchHeldInlineIngestResult(fetchIngestJobStatus);
+              if (held) {
+                setResult(held);
+                setLiveOutcomes(held.source_outcomes ?? []);
+                setProgressPercent(100);
+                setRunStatusLabel("Ingest finished.");
+                window.dispatchEvent(new CustomEvent("shorup:admin-refresh"));
+                return;
+              }
+              setError(
+                "Ingest stopped before it finished (the API may have restarted during the pull). Refresh, then run again — or use npm run ingest:backend in a terminal for a long pull.",
+              );
+              setRunStatusLabel(null);
+              setProgressPercent(null);
+              return;
+            }
             return;
           }
+          sawActiveJob = true;
           const raw = await response.text();
           if (!response.ok) {
             throw new Error(parseApiErrorBody(raw, "Could not read ingest progress."));

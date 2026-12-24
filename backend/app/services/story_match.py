@@ -7,6 +7,7 @@ desk can land in one cluster. Article headlines are left as published.
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -68,6 +69,24 @@ _ENTITIES: tuple[_Entity, ...] = (
     _Entity("accident", "topic", ("accident", "crash", "collision", "দুর্ঘটনা")),
     _Entity("fire", "topic", ("fire", "wildfire", "blaze", "আগুন")),
     _Entity("dhaka", "generic", ("dhaka", "ঢাকা")),
+    _Entity(
+        "sheikh_hasina",
+        "anchor",
+        ("sheikh hasina", "hasina", "শেখ হাসিনা"),
+    ),
+    _Entity(
+        "tarique_rahman",
+        "anchor",
+        ("tarique rahman", "তারেক রহমান"),
+    ),
+    _Entity(
+        "awami_league",
+        "anchor",
+        ("awami league", "awami-league", "আওয়ামী লীগ", "আওয়ামী লীগ"),
+    ),
+    _Entity("bnp", "anchor", ("bnp", "বিএনপি")),
+    _Entity("chhatra_league", "anchor", ("chhatra league", "ছাত্রলীগ")),
+    _Entity("chhatra_dal", "anchor", ("chhatra dal", "ছাত্রদল")),
 )
 
 
@@ -107,6 +126,76 @@ def prefer_bangla_title(current: str, incoming: str, *, max_length: int = TITLE_
     if incoming_clean and has_bengali(incoming_clean) and not has_bengali(current):
         return incoming_clean[:max_length]
     return current
+
+
+def title_token_set(title: str) -> set[str]:
+    normalized = unicodedata.normalize("NFKC", title).lower()
+    cleaned = re.sub(r"[^\w\s]", " ", normalized, flags=re.UNICODE)
+    return {token for token in cleaned.split() if len(token) > 1}
+
+
+def title_token_jaccard(a: str, b: str) -> float:
+    tokens_a = title_token_set(a)
+    tokens_b = title_token_set(b)
+    if not tokens_a or not tokens_b:
+        return 0.0
+    intersection = len(tokens_a & tokens_b)
+    union = len(tokens_a | tokens_b)
+    return intersection / union if union else 0.0
+
+
+def _character_ngram_set(text: str, *, size: int = 3) -> set[str]:
+    folded = re.sub(r"\s+", "", _fold(text))
+    if len(folded) < size:
+        return set()
+    return {folded[index : index + size] for index in range(len(folded) - size + 1)}
+
+
+def bengali_rewrite_similarity(a: str, b: str) -> float:
+    """Same-language Bangla desks often rewrite the whole headline; n-grams catch overlap."""
+    if not (has_bengali(a) and has_bengali(b)):
+        return 0.0
+    word_score = title_token_jaccard(a, b)
+    grams_a = _character_ngram_set(a)
+    grams_b = _character_ngram_set(b)
+    if not grams_a or not grams_b:
+        ngram_score = 0.0
+    else:
+        ngram_score = len(grams_a & grams_b) / len(grams_a | grams_b)
+    blended = max(word_score, ngram_score)
+    if blended < 0.32:
+        return 0.0
+    return min(0.88, 0.42 + (blended - 0.32) * 0.82)
+
+
+@functools.lru_cache(maxsize=1)
+def _long_desk_phrases() -> tuple[str, ...]:
+    from app.services.spectrum_tags import load_spectrum_tags
+
+    config = load_spectrum_tags()
+    politics = (config.get("topics") or {}).get("politics") or {}
+    phrases: list[str] = []
+    for bucket in (politics.get("en") or [], politics.get("bn") or []):
+        for raw in bucket:
+            phrase = str(raw).strip().replace("(s)", "")
+            if len(phrase) >= 8:
+                phrases.append(phrase)
+    return tuple(sorted(set(phrases), key=len, reverse=True))
+
+
+def shared_desk_phrase_score(a: str, b: str) -> float:
+    """Two outlets naming the same actor/event with a long politics keyword."""
+    left = _fold(a)
+    right = _fold(b)
+    hits = 0
+    for phrase in _long_desk_phrases():
+        if _contains_alias(left, phrase) and _contains_alias(right, phrase):
+            hits += 1
+            if hits >= 2:
+                return 0.6
+    if hits == 1:
+        return 0.52
+    return 0.0
 
 
 def cross_lingual_score(a: str, b: str) -> float:
@@ -198,3 +287,14 @@ def _signals(title: str) -> _Signals:
         frozenset(generics),
         _numbers(text),
     )
+
+
+def headline_story_match_score(a: str, b: str) -> float:
+    """Best signal for whether two headlines belong on one cluster."""
+    scores = (
+        title_token_jaccard(a, b),
+        cross_lingual_score(a, b),
+        shared_desk_phrase_score(a, b),
+        bengali_rewrite_similarity(a, b),
+    )
+    return max(scores)

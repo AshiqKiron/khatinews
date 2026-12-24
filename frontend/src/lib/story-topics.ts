@@ -1,5 +1,6 @@
 import type { Story } from "@/lib/demo-data";
 import type { CoverageSpectrumMode } from "@/lib/perspectives";
+import { inferTopicIdFromStoryContent, pickTopicIdByPriority } from "@/lib/story-topic-infer";
 
 /** Home feed topic filter ids (distinct from subscription matrix "category" rows). */
 export type StoryTopicId =
@@ -140,22 +141,34 @@ for (const topic of HOME_STORY_TOPICS) {
   }
 }
 
-export function isPoliticalStory(story: Pick<Story, "category" | "categoryBn">): boolean {
-  return topicIdForStory(story as Story) === "politics";
+export type StoryTopicSource = Pick<Story, "category" | "categoryBn" | "topicId" | "title" | "titleBn"> & {
+  articles?: Story["articles"];
+};
+
+export function isPoliticalStory(story: StoryTopicSource): boolean {
+  return topicIdForStory(story) === "politics";
 }
 
 /** Politics uses favourable / critical / no-lean. Other topics use reporting flags. */
-export function coverageSpectrumModeForStory(
-  story: Pick<Story, "category" | "categoryBn">,
-): CoverageSpectrumMode {
+export function coverageSpectrumModeForStory(story: StoryTopicSource): CoverageSpectrumMode {
   return isPoliticalStory(story) ? "government" : "reporting";
 }
 
-export function topicIdForStory(story: Story): Exclude<StoryTopicId, "all"> {
+export function topicIdForStory(story: StoryTopicSource): Exclude<StoryTopicId, "all"> {
+  const fromApi = parseStoryTopicId(story.topicId);
+  const apiTopic: Exclude<StoryTopicId, "all"> =
+    fromApi && fromApi !== "all" ? fromApi : "news";
+  const inferred = inferTopicIdFromStoryContent(story);
+  let resolved = pickTopicIdByPriority(inferred, apiTopic);
   const fromCategory = TOPIC_BY_CATEGORY.get(story.category.trim().toLowerCase());
-  if (fromCategory) return fromCategory;
+  if (fromCategory) {
+    resolved = pickTopicIdByPriority(resolved, fromCategory);
+  }
   const fromBn = HOME_STORY_TOPICS.find((t) => t.labelBn === story.categoryBn.trim())?.id;
-  return fromBn ?? "news";
+  if (fromBn) {
+    resolved = pickTopicIdByPriority(resolved, fromBn);
+  }
+  return resolved;
 }
 
 export function topicMetaForStory(story: Story): StoryTopic {

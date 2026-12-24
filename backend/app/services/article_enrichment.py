@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from html import unescape
 from html.parser import HTMLParser
+from urllib.parse import unquote, urlparse
 
 from app.models.source import Source
 from app.services.spectrum_tags import (
@@ -156,12 +157,29 @@ def _match_topic(haystack: str) -> TopicGuess | None:
     return _guess_for_topic_id(topic_id)
 
 
+def topic_haystack_from_article_url(article_url: str | None) -> str:
+    """Turn a desk URL path into keywords (e.g. crime-justice, politics, opinion)."""
+    raw = (article_url or "").strip()
+    if not raw:
+        return ""
+    try:
+        path = unquote(urlparse(raw).path or "")
+    except ValueError:
+        return ""
+    if not path or path == "/":
+        return ""
+    parts = [segment for segment in path.split("/") if segment.strip()]
+    text = " ".join(parts).replace("-", " ").replace("_", " ")
+    return " ".join(text.split())
+
+
 def infer_story_topic(
     *,
     title: str,
     section: str | None,
     tags: tuple[str, ...],
     feed_url: str | None,
+    article_url: str | None = None,
 ) -> TopicGuess:
     """A matching RSS section is final. Headline keywords run only when there is no section.
 
@@ -176,6 +194,8 @@ def infer_story_topic(
         if opinion_id is not None:
             return _guess_for_topic_id(opinion_id)
 
+    url_haystack = topic_haystack_from_article_url(article_url)
+
     if section_text:
         from_section = _match_topic(section_text)
         if from_section is not None:
@@ -184,8 +204,14 @@ def infer_story_topic(
         from_meta = _match_topic(meta)
         if from_meta is not None:
             return from_meta
+        from_url = _match_topic(url_haystack)
+        if from_url is not None:
+            return from_url
         return _guess_for_topic_id(TOPIC_NEWS)
 
+    from_url = _match_topic(url_haystack)
+    if from_url is not None:
+        return from_url
     meta = " ".join(part for part in (" ".join(tags), feed) if part)
     from_meta = _match_topic(meta)
     if from_meta is not None:
@@ -196,19 +222,48 @@ def infer_story_topic(
     return _guess_for_topic_id(TOPIC_NEWS)
 
 
-def apply_topic_to_cluster(cluster, guess: TopicGuess) -> None:
+def apply_topic_to_cluster(cluster, guess: TopicGuess) -> bool:
+    """Apply guess when higher priority. Returns True when `topic_id` changed."""
     if not cluster.category:
         cluster.topic_id = guess.topic_id
         cluster.category = guess.category
         cluster.category_bn = guess.category_bn
-        return
+        return True
     current = cluster.topic_id or "news"
     if (current, guess.topic_id) in _DO_NOT_UPGRADE:
-        return
+        return False
     if _TOPIC_PRIORITY.get(guess.topic_id, 0) > _TOPIC_PRIORITY.get(current, 0):
         cluster.topic_id = guess.topic_id
         cluster.category = guess.category
         cluster.category_bn = guess.category_bn
+        return True
+    return False
+
+
+def refresh_cluster_article_perspectives(cluster) -> None:
+    """Re-score government stance when a cluster becomes political."""
+    topic_id = cluster.topic_id or TOPIC_NEWS
+    articles = getattr(cluster, "articles", None) or []
+    for article in articles:
+        source = getattr(article, "source", None)
+        if source is None:
+            continue
+        article.perspective = resolve_article_perspective(
+            source,
+            article.title or "",
+            article.excerpt,
+            topic_id=topic_id,
+        )
+
+
+def maybe_refresh_perspectives_after_topic_change(
+    cluster,
+    *,
+    previous_topic_id: str,
+) -> None:
+    new_topic = cluster.topic_id or TOPIC_NEWS
+    if new_topic == TOPIC_POLITICS and previous_topic_id != TOPIC_POLITICS:
+        refresh_cluster_article_perspectives(cluster)
 
 
 def stamp_rumor_fields(article, assessment: RumorAssessment) -> None:

@@ -24,9 +24,11 @@ from app.models.feed_pull_cache import FeedPullCache
 from app.models.source import Source
 from app.services.article_availability import refresh_article_availability
 from app.services.article_enrichment import (
+    TopicGuess,
     apply_topic_to_cluster,
     assess_rumor_coverage,
     infer_story_topic,
+    maybe_refresh_perspectives_after_topic_change,
     resolve_article_perspective,
     stamp_rumor_fields,
 )
@@ -38,7 +40,11 @@ from app.services.google_news_resolver import fill_lead_image_from_publisher
 from app.services.rss_parser import ParsedFeedItem
 from app.services.social_preview import load_frozen_preview, page_notes_correction, text_notes_correction
 from app.services.source_ingest_mode import source_uses_rss_pull
-from app.services.story_match import cross_lingual_score, normalize_article_title, prefer_bangla_title
+from app.services.story_match import (
+    headline_story_match_score,
+    normalize_article_title,
+    prefer_bangla_title,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -120,25 +126,15 @@ def slugify(title: str, max_length: int = 80) -> str:
     return slug[:max_length].rstrip("-") or "story"
 
 
-def title_token_set(title: str) -> set[str]:
-    normalized = unicodedata.normalize("NFKC", title).lower()
-    cleaned = re.sub(r"[^\w\s]", " ", normalized, flags=re.UNICODE)
-    return {token for token in cleaned.split() if len(token) > 1}
-
-
-def title_similarity(a: str, b: str) -> float:
-    tokens_a = title_token_set(a)
-    tokens_b = title_token_set(b)
-    if not tokens_a or not tokens_b:
-        return 0.0
-    intersection = len(tokens_a & tokens_b)
-    union = len(tokens_a | tokens_b)
-    return intersection / union if union else 0.0
-
-
 def headline_match_score(a: str, b: str) -> float:
-    """Same-language wording overlap, or a shared place/topic across Bangla and English."""
-    return max(title_similarity(a, b), cross_lingual_score(a, b))
+    """Same-language wording overlap, shared event entities, or Bangla rewrite similarity."""
+    return headline_story_match_score(a, b)
+
+
+def _cluster_recent_clause(since: datetime):
+    from sqlalchemy import or_
+
+    return or_(Cluster.created_at >= since, Cluster.last_article_at >= since)
 
 
 def _apply_seed_ownership(source: Source, row: dict) -> None:
@@ -240,8 +236,8 @@ async def unique_cluster_slug(session: AsyncSession, base_title: str) -> str:
     return candidate
 
 
-_MATCH_CLUSTER_LIMIT = 200
-_MATCH_ARTICLE_LIMIT = 400
+_MATCH_CLUSTER_LIMIT = 600
+_MATCH_ARTICLE_LIMIT = 1500
 _URL_LOOKUP_CHUNK = 400
 _FEED_URL_MAX = 2048
 
@@ -299,12 +295,25 @@ class ClusterMatchIndex:
         self.articles.append((cluster_id, title))
 
 
+def match_index_from_clusters(clusters: list[Cluster]) -> ClusterMatchIndex:
+    """In-memory index for merge passes — only headlines in this batch."""
+    rows_clusters: list[tuple[int, str]] = []
+    rows_articles: list[tuple[int, str]] = []
+    objects: dict[int, Cluster] = {}
+    for cluster in clusters:
+        objects[cluster.id] = cluster
+        rows_clusters.append((cluster.id, cluster.title))
+        for article in cluster.articles:
+            rows_articles.append((cluster.id, article.title))
+    return ClusterMatchIndex(clusters=rows_clusters, articles=rows_articles, objects=objects)
+
+
 async def load_cluster_match_index(session: AsyncSession, since: datetime) -> ClusterMatchIndex:
     cluster_rows = (
         await session.execute(
             select(Cluster.id, Cluster.title)
-            .where(Cluster.created_at >= since)
-            .order_by(Cluster.created_at.desc())
+            .where(_cluster_recent_clause(since))
+            .order_by(Cluster.last_article_at.desc().nulls_last(), Cluster.created_at.desc())
             .limit(_MATCH_CLUSTER_LIMIT)
         )
     ).all()
@@ -312,7 +321,7 @@ async def load_cluster_match_index(session: AsyncSession, since: datetime) -> Cl
         await session.execute(
             select(Article.cluster_id, Article.title)
             .join(Cluster, Article.cluster_id == Cluster.id)
-            .where(Cluster.created_at >= since)
+            .where(_cluster_recent_clause(since))
             .order_by(Article.published_at.desc().nulls_last(), Article.id.desc())
             .limit(_MATCH_ARTICLE_LIMIT)
         )
@@ -336,12 +345,7 @@ async def find_matching_cluster(
     return await index.resolve(session, title)
 
 
-def _clusters_share_story(left: Cluster, right: Cluster) -> bool:
-    for left_article in left.articles:
-        for right_article in right.articles:
-            if headline_match_score(left_article.title, right_article.title) > CLUSTER_SIMILARITY_THRESHOLD:
-                return True
-    return False
+_MERGE_CLUSTER_CAP = 500
 
 
 async def merge_cross_language_clusters(session: AsyncSession, since: datetime) -> None:
@@ -350,14 +354,18 @@ async def merge_cross_language_clusters(session: AsyncSession, since: datetime) 
         await session.execute(
             select(Cluster)
             .options(selectinload(Cluster.articles))
-            .where(Cluster.created_at >= since)
-            .order_by(Cluster.created_at.asc())
+            .where(_cluster_recent_clause(since))
+            .order_by(Cluster.last_article_at.desc().nulls_last(), Cluster.created_at.desc())
+            .limit(_MERGE_CLUSTER_CAP)
             .execution_options(populate_existing=True)
         )
     ).scalars().unique().all()
     clusters = list(rows)
     if not clusters:
         return
+
+    index = match_index_from_clusters(clusters)
+    by_id = index.objects
 
     parent = {cluster.id: cluster.id for cluster in clusters}
 
@@ -373,14 +381,19 @@ async def merge_cross_language_clusters(session: AsyncSession, since: datetime) 
         if left_root != right_root:
             parent[right_root] = left_root
 
-    for index, left in enumerate(clusters):
-        if not left.articles:
-            continue
-        for right in clusters[index + 1 :]:
-            if not right.articles or find(left.id) == find(right.id):
-                continue
-            if _clusters_share_story(left, right):
-                union(left.id, right.id)
+    def try_link(cluster_id: int, title: str) -> None:
+        clean = normalize_article_title(title)
+        if not clean:
+            return
+        match_id = index.match_id(clean)
+        if match_id is None or match_id == cluster_id or match_id not in by_id:
+            return
+        union(cluster_id, match_id)
+
+    for cluster in clusters:
+        try_link(cluster.id, cluster.title)
+        for article in cluster.articles:
+            try_link(cluster.id, article.title)
 
     grouped: dict[int, list[Cluster]] = {}
     for cluster in clusters:
@@ -403,7 +416,6 @@ async def merge_cross_language_clusters(session: AsyncSession, since: datetime) 
                 other_cluster_id=other.id,
                 payload={"keeper_slug": keeper.slug, "other_slug": other.slug},
             )
-            await session.flush()
             await session.delete(other)
         if title != keeper.title:
             keeper.title = title
@@ -467,6 +479,18 @@ def _touch_cluster(cluster: Cluster, *, at: datetime) -> None:
     cluster.updated_at = at
     if cluster.last_article_at is None or at > cluster.last_article_at:
         cluster.last_article_at = at
+
+
+def _perspective_topic_id(cluster: Cluster | None, topic_guess_id: str) -> str:
+    if cluster is not None and cluster.topic_id:
+        return cluster.topic_id
+    return topic_guess_id
+
+
+def _apply_cluster_topic_guess(cluster: Cluster, topic_guess: TopicGuess) -> None:
+    previous = cluster.topic_id or "news"
+    apply_topic_to_cluster(cluster, topic_guess)
+    maybe_refresh_perspectives_after_topic_change(cluster, previous_topic_id=previous)
 
 
 def _apply_item_fields(
@@ -594,6 +618,7 @@ async def persist_feed_items(
             section=item.section,
             tags=item.tags,
             feed_url=ingest_feed_url,
+            article_url=item.url,
         )
 
         existing = by_url.get(item.url)
@@ -608,7 +633,7 @@ async def persist_feed_items(
                         source,
                         ingest_feed_url=ingest_feed_url,
                         now=now,
-                        topic_id=topic_guess.topic_id,
+                        topic_id=_perspective_topic_id(existing.cluster, topic_guess.topic_id),
                     )
                 elif not existing.image_url:
                     await fill_lead_image_from_publisher(existing, item)
@@ -633,14 +658,14 @@ async def persist_feed_items(
                 source,
                 ingest_feed_url=ingest_feed_url,
                 now=now,
-                topic_id=topic_guess.topic_id,
+                topic_id=_perspective_topic_id(existing.cluster, topic_guess.topic_id),
             )
             if not existing.image_url:
                 await fill_lead_image_from_publisher(existing, item)
             await _note_correction(existing, clean_title, item.excerpt, fetch_page=revised)
             if existing.cluster is not None:
                 _touch_cluster(existing.cluster, at=now)
-                apply_topic_to_cluster(existing.cluster, topic_guess)
+                _apply_cluster_topic_guess(existing.cluster, topic_guess)
             if check_availability and (revised or index % 25 == 0):
                 await refresh_article_availability(existing)
             continue
@@ -681,7 +706,7 @@ async def persist_feed_items(
             bangla_title = prefer_bangla_title(cluster.title, clean_title)
             if bangla_title != cluster.title:
                 cluster.title = bangla_title
-            apply_topic_to_cluster(cluster, topic_guess)
+            _apply_cluster_topic_guess(cluster, topic_guess)
             _touch_cluster(cluster, at=now)
             match_index.remember_cluster(cluster)
 
@@ -704,7 +729,7 @@ async def persist_feed_items(
             source,
             ingest_feed_url=ingest_feed_url,
             now=now,
-            topic_id=topic_guess.topic_id,
+            topic_id=_perspective_topic_id(cluster, topic_guess.topic_id),
         )
         await fill_lead_image_from_publisher(article, item)
         if item.excerpt:
@@ -851,6 +876,7 @@ async def run_rss_ingest(
     session: AsyncSession,
     *,
     result: IngestResult | None = None,
+    on_source_active: Callable[[str, int, int], None] | None = None,
     on_source_finished: Callable[[IngestResult, int, int], None] | None = None,
 ) -> IngestResult:
     if result is None:
@@ -884,9 +910,11 @@ async def run_rss_ingest(
 
     total = len(sources)
     done = 0
-    for source in sources:
+    for index, source in enumerate(sources, start=1):
         source_name = source.name
         source_id = source.id
+        if on_source_active is not None:
+            on_source_active(source_name, index, total)
         await _begin_ingest_transaction(session)
         if not source_uses_rss_pull(source):
             _append_source_outcome(

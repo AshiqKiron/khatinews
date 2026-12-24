@@ -42,6 +42,7 @@ class ArticleFeedRead(ArticleRead):
     cluster_slug: str | None = None
     cluster_category: str | None = None
     cluster_category_bn: str | None = None
+    cluster_topic_id: str | None = None
     social_preview_image_url: str | None = None
 
 

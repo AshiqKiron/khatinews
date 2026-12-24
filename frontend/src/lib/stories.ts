@@ -22,6 +22,7 @@ import { safeHttpUrl, safeImageSrc } from "@/lib/safe-url";
 import { applySourceDerivedSummaries } from "@/lib/source-digest";
 import { normalizeSiteSearchQuery } from "@/lib/site-search-query";
 import { FEED_PAGE_SIZE } from "@/lib/subscription-features";
+import { topicIdForStory } from "@/lib/story-topics";
 
 /** Cluster and article pages are heavier than a shell listing, so wait longer than the 750ms shell timeout. */
 const FEED_PAGE_TIMEOUT_MS = 8_000;
@@ -60,7 +61,8 @@ function finalizeStory(story: Story): Story {
     titleBn: normalizeMixedScriptHeadline(story.titleBn),
     articles: story.articles.map(sanitizeStoryArticle),
   };
-  return applyBlindspotDetection(applySourceDerivedSummaries(normalized));
+  const enriched = applyBlindspotDetection(applySourceDerivedSummaries(normalized));
+  return { ...enriched, topicId: topicIdForStory(enriched) };
 }
 
 function storyShellFromCluster(cluster: Cluster, articles: Story["articles"]): Story {
@@ -74,6 +76,7 @@ function storyShellFromCluster(cluster: Cluster, articles: Story["articles"]): S
     summaryBn: "",
     category: cluster.category ?? "News",
     categoryBn: cluster.category_bn ?? "সংবাদ",
+    topicId: cluster.topic_id,
     isBlindspot: false,
     perspectiveSummaries: {},
     articles,
@@ -157,8 +160,8 @@ async function loadTopStoriesUncached(limit: number, offset: number): Promise<St
 
 const getTopStoriesCached = unstable_cache(
   async (limit: number, offset: number) => loadTopStoriesUncached(limit, offset),
-  ["top-stories"],
-  { revalidate: 60 },
+  ["top-stories-v6"],
+  { revalidate: 30 },
 );
 
 export async function getTopStories(limit = FEED_PAGE_SIZE, offset = 0): Promise<StoryPage> {

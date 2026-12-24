@@ -16,6 +16,7 @@ from app.services.ingest_live import (
     begin_inline_ingest,
     finish_inline_ingest,
     inline_ingest_status,
+    note_inline_ingest_active,
     note_inline_ingest_progress,
     publish_inline_ingest_error,
     publish_inline_ingest_success,
@@ -53,6 +54,7 @@ async def _run_inline_ingest(*, started_at: datetime) -> None:
                 result = await run_rss_ingest(
                     db,
                     result=result,
+                    on_source_active=note_inline_ingest_active,
                     on_source_finished=note_inline_ingest_progress,
                 )
             except SQLAlchemyError as exc:

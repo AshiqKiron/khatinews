@@ -12,7 +12,12 @@ import {
 
 export type { ReportingFlag, ReportingTone };
 
-export type ReportingStoryContext = Pick<Story, "category" | "categoryBn">;
+export type ReportingStoryContext = Pick<
+  Story,
+  "category" | "categoryBn" | "topicId" | "title" | "titleBn"
+> & {
+  articles?: Story["articles"];
+};
 
 /** Bar segment order (left → right): clickbait → unverified → factual → opinion. */
 export const REPORTING_BAR_TONE_ORDER: ReportingTone[] = [
@@ -108,7 +113,7 @@ export function reportingFlagsForArticle(
 
 function isOpinionStory(story?: ReportingStoryContext): boolean {
   if (!story) return false;
-  return topicIdForStory(story as Story) === "opinion";
+  return topicIdForStory(story) === "opinion";
 }
 
 /**
@@ -143,7 +148,7 @@ export function isFactualReportingArticles(
 
 /** Every source sits in the factual bar bucket (no clickbait / unverified / opinion mix). */
 export function isFactualCoverageStory(
-  story: Pick<Story, "articles" | "category" | "categoryBn">,
+  story: ReportingStoryContext & Pick<Story, "articles">,
 ): boolean {
   return isFactualReportingArticles(
     story.articles,
@@ -153,7 +158,7 @@ export function isFactualCoverageStory(
 }
 
 export function reportingCounts(
-  story: Pick<Story, "articles" | "category" | "categoryBn">,
+  story: ReportingStoryContext & Pick<Story, "articles">,
 ): Record<ReportingTone, number> {
   const counts: Record<ReportingTone, number> = {
     unverified_claim: 0,
@@ -183,7 +188,7 @@ const DOMINANT_TIE_BREAK: ReportingTone[] = [
 ];
 
 export function reportingStats(
-  story: Pick<Story, "articles" | "category" | "categoryBn">,
+  story: ReportingStoryContext & Pick<Story, "articles">,
 ): ReportingStats | null {
   if (story.articles.length === 0) return null;
   const counts = reportingCounts(story);

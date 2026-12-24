@@ -1,5 +1,6 @@
 import type { Article } from "@/lib/api";
 import { getSourceById, type Story } from "@/lib/demo-data";
+import { parseStoryTopicId } from "@/lib/story-topics";
 
 function categoryForFeedArticle(article: Article): { category: string; categoryBn: string } {
   const category = article.cluster_category?.trim();
@@ -14,6 +15,7 @@ export function storyForFeedArticle(article: Article): Story {
   const source = getSourceById(String(article.source_id));
   const publishedAt = article.published_at ?? new Date().toISOString();
   const { category, categoryBn } = categoryForFeedArticle(article);
+  const topicId = parseStoryTopicId(article.cluster_topic_id) ?? undefined;
 
   return {
     slug: article.cluster_slug ?? `article-${article.id}`,
@@ -23,6 +25,7 @@ export function storyForFeedArticle(article: Article): Story {
     summaryBn: "",
     category,
     categoryBn,
+    topicId,
     isBlindspot: false,
     perspectiveSummaries: {},
     updatedAt: publishedAt,

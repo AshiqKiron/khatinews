@@ -6,8 +6,11 @@ from app.services.article_enrichment import (
     assess_rumor_coverage,
     infer_government_perspective,
     infer_story_topic,
+    maybe_refresh_perspectives_after_topic_change,
+    refresh_cluster_article_perspectives,
     resolve_article_perspective,
     strip_html_to_text,
+    topic_haystack_from_article_url,
 )
 from app.services.spectrum_tags import (
     is_sensational_headline_text,
@@ -237,6 +240,63 @@ def test_economy_cluster_is_not_upgraded_to_politics() -> None:
     cluster = SimpleNamespace(topic_id="economy", category="Economy", category_bn="অর্থনীতি")
     apply_topic_to_cluster(cluster, TopicGuess("politics", "Politics", "রাজনীতি"))
     assert cluster.topic_id == "economy"
+
+
+def test_topic_haystack_from_daily_star_crime_url() -> None:
+    url = (
+        "https://www.thedailystar.net/news/crime-justice/news/"
+        "violence-gopalganj-madaripur-road-blockades-4366586"
+    )
+    haystack = topic_haystack_from_article_url(url)
+    assert "crime" in haystack and "justice" in haystack
+
+
+def test_infer_story_topic_politics_from_article_url_path() -> None:
+    guess = infer_story_topic(
+        title="Desk reshuffle in capital",
+        section=None,
+        tags=(),
+        feed_url=None,
+        article_url="https://www.prothomalo.com/politics/election/article/123",
+    )
+    assert guess.topic_id == "politics"
+
+
+def test_infer_story_topic_crime_from_daily_star_url() -> None:
+    guess = infer_story_topic(
+        title="Road blockades leave passengers in a bind",
+        section=None,
+        tags=(),
+        feed_url=None,
+        article_url=(
+            "https://www.thedailystar.net/news/crime-justice/news/"
+            "violence-gopalganj-madaripur-4366586"
+        ),
+    )
+    assert guess.topic_id == "crime"
+
+
+def test_cluster_politics_upgrade_refreshes_article_perspectives() -> None:
+    outlet = _source()
+
+    class Article:
+        def __init__(self) -> None:
+            self.title = "সরকারের বিরুদ্ধে বিক্ষোভ হয়েছে রাজধানীতে"
+            self.excerpt = None
+            self.source = outlet
+            self.perspective = "neutral"
+
+    cluster = SimpleNamespace(
+        topic_id="news",
+        category="News",
+        category_bn="সংবাদ",
+        articles=[Article()],
+    )
+    assert apply_topic_to_cluster(cluster, TopicGuess("politics", "Politics", "রাজনীতি")) is True
+    maybe_refresh_perspectives_after_topic_change(cluster, previous_topic_id="news")
+    assert cluster.articles[0].perspective == "opposition"
+    refresh_cluster_article_perspectives(cluster)
+    assert cluster.articles[0].perspective == "opposition"
 
 
 def test_share_manipulation_through_rumour_is_not_unverified_claim() -> None:

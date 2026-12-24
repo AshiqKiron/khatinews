@@ -35,4 +35,5 @@ class IngestJobStatusResponse(BaseModel):
     error: str | None = None
     progress_current: int | None = None
     progress_total: int | None = None
+    progress_source_name: str | None = None
     source_outcomes: list[IngestSourceOutcome] = Field(default_factory=list)

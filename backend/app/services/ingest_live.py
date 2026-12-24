@@ -19,6 +19,7 @@ class _LiveIngest:
     running: bool = False
     current: int = 0
     total: int = 0
+    active_source_name: str | None = None
     outcomes: list[IngestSourceOutcome]
 
 
@@ -34,6 +35,7 @@ def begin_inline_ingest() -> None:
     _live.running = True
     _live.current = 0
     _live.total = 0
+    _live.active_source_name = None
     _live.outcomes = []
 
 
@@ -43,6 +45,7 @@ def finish_inline_ingest() -> None:
 
 def publish_inline_ingest_success(result: IngestResponse) -> None:
     global _pending, _pending_at
+    _live.running = False
     _pending = IngestJobStatusResponse(
         job_id=INLINE_INGEST_JOB_ID,
         status="SUCCESS",
@@ -56,6 +59,7 @@ def publish_inline_ingest_success(result: IngestResponse) -> None:
 
 def publish_inline_ingest_error(message: str) -> None:
     global _pending, _pending_at
+    _live.running = False
     _pending = IngestJobStatusResponse(
         job_id=INLINE_INGEST_JOB_ID,
         status="FAILURE",
@@ -63,6 +67,14 @@ def publish_inline_ingest_error(message: str) -> None:
         source_outcomes=list(_live.outcomes),
     )
     _pending_at = time.monotonic()
+
+
+def note_inline_ingest_active(source_name: str, index: int, total: int) -> None:
+    """Before an outlet is processed — progress bar reflects the outlet in flight."""
+    _live.running = True
+    _live.current = index
+    _live.total = total
+    _live.active_source_name = source_name
 
 
 def note_inline_ingest_progress(result: object, done: int, total: int) -> None:
@@ -85,6 +97,7 @@ def note_inline_ingest_progress(result: object, done: int, total: int) -> None:
     _live.running = True
     _live.current = done
     _live.total = total
+    _live.active_source_name = None
     _live.outcomes = outcomes
 
 
@@ -96,6 +109,7 @@ def inline_ingest_status() -> IngestJobStatusResponse | None:
             status="PROGRESS",
             progress_current=_live.current,
             progress_total=_live.total,
+            progress_source_name=_live.active_source_name,
             source_outcomes=list(_live.outcomes),
         )
     if _pending is None:
@@ -103,6 +117,4 @@ def inline_ingest_status() -> IngestJobStatusResponse | None:
     if time.monotonic() - _pending_at > _RESULT_HOLD_SECONDS:
         _pending = None
         return None
-    payload = _pending
-    _pending = None
-    return payload
+    return _pending.model_copy(deep=True)
