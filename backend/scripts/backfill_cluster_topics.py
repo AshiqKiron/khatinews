@@ -22,7 +22,7 @@ from app.models.source import Source
 from app.services.article_enrichment import (
     apply_topic_to_cluster,
     infer_story_topic,
-    maybe_refresh_perspectives_after_topic_change,
+    maybe_refresh_perspectives_after_topic_change_async,
     resolve_article_perspective,
 )
 
@@ -66,7 +66,8 @@ async def _run() -> None:
                     previous = cluster.topic_id or "news"
                     if apply_topic_to_cluster(cluster, guess):
                         updated_topics += 1
-                        maybe_refresh_perspectives_after_topic_change(
+                        await maybe_refresh_perspectives_after_topic_change_async(
+                            session,
                             cluster,
                             previous_topic_id=previous,
                         )

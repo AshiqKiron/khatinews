@@ -28,7 +28,7 @@ from app.services.article_enrichment import (
     apply_topic_to_cluster,
     assess_rumor_coverage,
     infer_story_topic,
-    maybe_refresh_perspectives_after_topic_change,
+    maybe_refresh_perspectives_after_topic_change_async,
     resolve_article_perspective,
     stamp_rumor_fields,
 )
@@ -487,10 +487,18 @@ def _perspective_topic_id(cluster: Cluster | None, topic_guess_id: str) -> str:
     return topic_guess_id
 
 
-def _apply_cluster_topic_guess(cluster: Cluster, topic_guess: TopicGuess) -> None:
+async def _apply_cluster_topic_guess(
+    session: AsyncSession,
+    cluster: Cluster,
+    topic_guess: TopicGuess,
+) -> None:
     previous = cluster.topic_id or "news"
     apply_topic_to_cluster(cluster, topic_guess)
-    maybe_refresh_perspectives_after_topic_change(cluster, previous_topic_id=previous)
+    await maybe_refresh_perspectives_after_topic_change_async(
+        session,
+        cluster,
+        previous_topic_id=previous,
+    )
 
 
 def _apply_item_fields(
@@ -665,7 +673,7 @@ async def persist_feed_items(
             await _note_correction(existing, clean_title, item.excerpt, fetch_page=revised)
             if existing.cluster is not None:
                 _touch_cluster(existing.cluster, at=now)
-                _apply_cluster_topic_guess(existing.cluster, topic_guess)
+                await _apply_cluster_topic_guess(session, existing.cluster, topic_guess)
             if check_availability and (revised or index % 25 == 0):
                 await refresh_article_availability(existing)
             continue
@@ -706,7 +714,7 @@ async def persist_feed_items(
             bangla_title = prefer_bangla_title(cluster.title, clean_title)
             if bangla_title != cluster.title:
                 cluster.title = bangla_title
-            _apply_cluster_topic_guess(cluster, topic_guess)
+            await _apply_cluster_topic_guess(session, cluster, topic_guess)
             _touch_cluster(cluster, at=now)
             match_index.remember_cluster(cluster)
 

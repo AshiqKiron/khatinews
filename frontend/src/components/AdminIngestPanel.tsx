@@ -326,17 +326,17 @@ export function AdminIngestPanel({ initialSchedule = null, initialRuns = [], sou
 
   return (
     <section className="rounded-xl border border-zinc-800 bg-ink-900/50 p-5">
-      <h2 className="text-sm font-medium uppercase tracking-widest text-zinc-500">RSS ingest</h2>
-      <p className="mt-2 text-sm text-zinc-400">
+      <h2 className="text-sm font-semibold uppercase tracking-widest text-zinc-400">RSS ingest</h2>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-300">
         Pull feeds, dedupe articles, and refresh clusters. Uses the same pipeline as{" "}
-        <code className="text-zinc-300">POST /api/v1/ingest</code>.
+        <code className="rounded bg-ink-950/60 px-1 py-0.5 text-zinc-100">POST /api/v1/ingest</code>.
       </p>
 
       <div className="mt-5 rounded-lg border border-zinc-800/80 bg-ink-950/40 p-4">
-        <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">Pull frequency</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Pull frequency</p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="flex flex-1 flex-col gap-1.5 text-sm text-zinc-300">
-            <span className="text-zinc-500">How often to fetch RSS feeds</span>
+          <label className="flex flex-1 flex-col gap-1.5 text-sm text-zinc-200">
+            <span className="text-zinc-400">How often to fetch RSS feeds</span>
             <select
               value={intervalDraft}
               onChange={(event) => {
@@ -362,11 +362,11 @@ export function AdminIngestPanel({ initialSchedule = null, initialRuns = [], sou
           </button>
         </div>
         {schedule ? (
-          <p className="mt-3 text-xs text-zinc-500">{formatIngestScheduleHint(schedule)}</p>
+          <p className="mt-3 text-xs leading-relaxed text-zinc-400">{formatIngestScheduleHint(schedule)}</p>
         ) : null}
-        {nextPullHint ? <p className="mt-1 text-xs text-zinc-400">{nextPullHint}</p> : null}
+        {nextPullHint ? <p className="mt-1 text-xs leading-relaxed text-zinc-300">{nextPullHint}</p> : null}
         {schedule?.last_scheduled_at ? (
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-400">
             Last automatic pull queued: {formatWhen(schedule.last_scheduled_at)}
           </p>
         ) : null}
@@ -395,31 +395,31 @@ export function AdminIngestPanel({ initialSchedule = null, initialRuns = [], sou
       {result ? (
         <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-zinc-500">Sources processed</dt>
+            <dt className="text-zinc-400">Sources processed</dt>
             <dd className="text-zinc-100">{result.sources_processed}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Articles fetched</dt>
+            <dt className="text-zinc-400">Articles fetched</dt>
             <dd className="text-zinc-100">{result.articles_fetched}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Articles created</dt>
+            <dt className="text-zinc-400">Articles created</dt>
             <dd className="text-zinc-100">{result.articles_created}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Duplicates skipped</dt>
+            <dt className="text-zinc-400">Duplicates skipped</dt>
             <dd className="text-zinc-100">{result.articles_skipped_duplicate}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Headlines revised</dt>
+            <dt className="text-zinc-400">Headlines revised</dt>
             <dd className="text-zinc-100">{result.titles_revised ?? 0}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Clusters created</dt>
+            <dt className="text-zinc-400">Clusters created</dt>
             <dd className="text-zinc-100">{result.clusters_created}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">Clusters updated</dt>
+            <dt className="text-zinc-400">Clusters updated</dt>
             <dd className="text-zinc-100">{result.clusters_updated}</dd>
           </div>
         </dl>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminSourceStat, IngestSourceOutcome } from "@/lib/admin-types";
+import { shortenIngestErrorMessage } from "@/lib/ingest-run-error";
 
 type OutletDisplayStatus = IngestSourceOutcome["status"] | "pending";
 
@@ -64,7 +65,7 @@ export function AdminIngestRunStatus({ running, progressPercent, statusLabel, so
 
   return (
     <div className="mt-4 space-y-4 rounded-lg border border-zinc-800/80 bg-ink-950/40 p-4">
-      {statusLabel ? <p className="text-sm text-zinc-300">{statusLabel}</p> : null}
+      {statusLabel ? <p className="text-sm leading-relaxed text-zinc-200">{statusLabel}</p> : null}
       <div className="h-2 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent ?? undefined}>
         {progressPercent === null && running ? (
           <div className="h-full w-2/5 animate-pulse rounded-full bg-accent" />
@@ -81,13 +82,15 @@ export function AdminIngestRunStatus({ running, progressPercent, statusLabel, so
             const outcome = outcomeById.get(source.source_id);
             const displayStatus: OutletDisplayStatus = outcome?.status ?? "pending";
             return (
-              <li key={source.source_id} className="flex items-start gap-2 text-zinc-300">
+              <li key={source.source_id} className="flex items-start gap-2 text-zinc-200">
                 <StatusMark status={displayStatus} running={running} />
                 <div className="min-w-0 flex-1">
-                  <span className="text-zinc-100">{source.name}</span>
-                  <span className="ml-2 text-xs text-zinc-500">{outletStatusText(displayStatus)}</span>
+                  <span className="font-medium text-zinc-50">{source.name}</span>
+                  <span className="ml-2 text-xs font-medium text-zinc-400">{outletStatusText(displayStatus)}</span>
                   {outcome?.error ? (
-                    <p className="mt-0.5 text-xs text-amber-300/90">{outcome.error}</p>
+                    <p className="mt-1 break-words rounded border border-zinc-700/70 bg-ink-950/60 px-2 py-1.5 text-xs leading-relaxed text-zinc-200">
+                      {shortenIngestErrorMessage(outcome.error)}
+                    </p>
                   ) : null}
                 </div>
               </li>

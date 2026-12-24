@@ -9,6 +9,11 @@ from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlparse
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.article import Article
 from app.models.source import Source
 from app.services.spectrum_tags import (
     TOPIC_NEWS,
@@ -240,10 +245,7 @@ def apply_topic_to_cluster(cluster, guess: TopicGuess) -> bool:
     return False
 
 
-def refresh_cluster_article_perspectives(cluster) -> None:
-    """Re-score government stance when a cluster becomes political."""
-    topic_id = cluster.topic_id or TOPIC_NEWS
-    articles = getattr(cluster, "articles", None) or []
+def _stamp_article_perspectives_for_topic(cluster, articles, *, topic_id: str) -> None:
     for article in articles:
         source = getattr(article, "source", None)
         if source is None:
@@ -256,6 +258,32 @@ def refresh_cluster_article_perspectives(cluster) -> None:
         )
 
 
+def refresh_cluster_article_perspectives(cluster) -> None:
+    """Re-score government stance when a cluster becomes political (in-memory articles only)."""
+    topic_id = cluster.topic_id or TOPIC_NEWS
+    articles = getattr(cluster, "articles", None) or []
+    _stamp_article_perspectives_for_topic(cluster, articles, topic_id=topic_id)
+
+
+async def refresh_cluster_article_perspectives_async(
+    session: AsyncSession,
+    cluster,
+) -> None:
+    """Re-score all cluster articles after a politics upgrade (no lazy loads)."""
+    cluster_id = getattr(cluster, "id", None)
+    if cluster_id is None:
+        return
+    topic_id = cluster.topic_id or TOPIC_NEWS
+    articles = (
+        await session.scalars(
+            select(Article)
+            .options(selectinload(Article.source))
+            .where(Article.cluster_id == cluster_id)
+        )
+    ).all()
+    _stamp_article_perspectives_for_topic(cluster, articles, topic_id=topic_id)
+
+
 def maybe_refresh_perspectives_after_topic_change(
     cluster,
     *,
@@ -264,6 +292,17 @@ def maybe_refresh_perspectives_after_topic_change(
     new_topic = cluster.topic_id or TOPIC_NEWS
     if new_topic == TOPIC_POLITICS and previous_topic_id != TOPIC_POLITICS:
         refresh_cluster_article_perspectives(cluster)
+
+
+async def maybe_refresh_perspectives_after_topic_change_async(
+    session: AsyncSession,
+    cluster,
+    *,
+    previous_topic_id: str,
+) -> None:
+    new_topic = cluster.topic_id or TOPIC_NEWS
+    if new_topic == TOPIC_POLITICS and previous_topic_id != TOPIC_POLITICS:
+        await refresh_cluster_article_perspectives_async(session, cluster)
 
 
 def stamp_rumor_fields(article, assessment: RumorAssessment) -> None:

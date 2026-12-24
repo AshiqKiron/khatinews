@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 
 import type { AdminIngestRun } from "@/lib/admin-types";
+import {
+  ingestRunErrorSummary,
+  parseIngestRunErrorParts,
+  shortenIngestErrorMessage,
+} from "@/lib/ingest-run-error";
 
 type Props = {
   initialRuns?: AdminIngestRun[];
@@ -30,9 +35,13 @@ function statusLabel(status: AdminIngestRun["status"]): string {
 }
 
 function statusClass(status: AdminIngestRun["status"]): string {
-  if (status === "success") return "bg-emerald-500/15 text-emerald-300";
-  if (status === "partial") return "bg-amber-500/15 text-amber-200";
-  return "bg-red-500/15 text-red-300";
+  if (status === "success") {
+    return "bg-emerald-500/15 text-emerald-900 ring-1 ring-emerald-600/25 dark:bg-emerald-500/20 dark:text-emerald-100 dark:ring-emerald-400/35";
+  }
+  if (status === "partial") {
+    return "bg-amber-500/15 text-amber-950 ring-1 ring-amber-600/25 dark:bg-amber-500/20 dark:text-amber-100 dark:ring-amber-400/35";
+  }
+  return "bg-red-500/15 text-red-900 ring-1 ring-red-600/25 dark:bg-red-500/20 dark:text-red-100 dark:ring-red-400/35";
 }
 
 function mergeIngestRuns(current: AdminIngestRun[], incoming: AdminIngestRun[]): AdminIngestRun[] {
@@ -115,51 +124,89 @@ export function AdminIngestHistory({ initialRuns = [] }: Props) {
 
   return (
     <div className="mt-5">
-      <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">Recent fetches</p>
-      <p className="mt-2 text-sm text-zinc-300">{fetchSummary(runs)}</p>
-      <p className="mt-1 text-xs text-zinc-500">
+      <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Recent fetches</p>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-200">{fetchSummary(runs)}</p>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
         Successful means the pull finished and every live feed responded. Partial means some feeds failed.
         Failed means the run stopped or every live feed failed. Times are Bangladesh.
       </p>
-      {refreshError ? <p className="mt-2 text-sm text-amber-300">{refreshError}</p> : null}
-      <div className="mt-3 overflow-x-auto rounded-xl border border-zinc-800">
-        <table className="min-w-full text-left text-sm">
-          <thead className="bg-ink-900/80 text-zinc-500">
+      {refreshError ? <p className="mt-2 text-sm text-amber-200">{refreshError}</p> : null}
+      <div className="mt-3 overflow-x-auto rounded-xl border border-zinc-700/80 bg-ink-950/30">
+        <table className="min-w-[40rem] w-full text-left text-sm">
+          <thead className="border-b border-zinc-700/80 bg-ink-900/90 text-xs font-semibold uppercase tracking-wide text-zinc-300">
             <tr>
-              <th className="px-4 py-3 font-medium">Finished</th>
+              <th className="px-4 py-3 font-medium normal-case tracking-normal">Finished</th>
               <th className="px-4 py-3 font-medium">How</th>
               <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">New articles</th>
-              <th className="px-4 py-3 font-medium">Fetched</th>
-              <th className="px-4 py-3 font-medium">Feeds unchanged</th>
-              <th className="px-4 py-3 font-medium">Feeds failed</th>
+              <th className="px-3 py-3 text-right font-medium">New</th>
+              <th className="px-3 py-3 text-right font-medium">Fetched</th>
+              <th className="px-3 py-3 text-right font-medium" title="Feeds that returned 304 Not Modified">
+                304
+              </th>
+              <th className="px-3 py-3 text-right font-medium">Failed</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800 text-zinc-200">
+          <tbody className="divide-y divide-zinc-700/70 text-zinc-200">
             {runs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={7} className="px-4 py-6 text-center text-zinc-400">
                   No ingest runs yet. The next automatic or manual pull will show up here.
                 </td>
               </tr>
             ) : (
               runs.map((run) => (
-                <tr key={run.id} className="align-top">
-                  <td className="px-4 py-3 whitespace-nowrap text-zinc-100">
-                    {formatWhen(run.finished_at)}
-                    {run.error ? <p className="mt-1 max-w-xs text-xs text-amber-300/90">{run.error}</p> : null}
-                  </td>
-                  <td className="px-4 py-3 text-zinc-300">{triggerLabel(run.trigger)}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass(run.status)}`}>
-                      {statusLabel(run.status)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">{run.articles_created}</td>
-                  <td className="px-4 py-3">{run.articles_fetched}</td>
-                  <td className="px-4 py-3">{run.feeds_not_modified}</td>
-                  <td className="px-4 py-3">{run.sources_failed}</td>
-                </tr>
+                <Fragment key={run.id}>
+                  <tr className="align-middle">
+                    <td className="whitespace-nowrap px-4 py-3 text-zinc-100">{formatWhen(run.finished_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-zinc-200">{triggerLabel(run.trigger)}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusClass(run.status)}`}>
+                        {statusLabel(run.status)}
+                      </span>
+                    </td>
+                    <td className="tabular-nums px-3 py-3 text-right font-medium text-zinc-50">{run.articles_created}</td>
+                    <td className="tabular-nums px-3 py-3 text-right text-zinc-200">{run.articles_fetched}</td>
+                    <td className="tabular-nums px-3 py-3 text-right text-zinc-300">{run.feeds_not_modified}</td>
+                    <td className="tabular-nums px-3 py-3 text-right font-medium">
+                      {run.sources_failed > 0 ? (
+                        <span className="text-amber-800 dark:text-amber-100">{run.sources_failed}</span>
+                      ) : (
+                        <span className="font-normal text-zinc-400">0</span>
+                      )}
+                    </td>
+                  </tr>
+                  {run.error ? (
+                    <tr className="bg-zinc-900/35">
+                      <td colSpan={7} className="border-t border-zinc-700/70 px-4 py-2.5">
+                        <details className="group rounded-md border border-zinc-700/60 bg-ink-950/50 px-3 py-2">
+                          <summary className="cursor-pointer list-none text-sm leading-relaxed text-zinc-100 marker:hidden [&::-webkit-details-marker]:hidden">
+                            <span className="inline-flex items-start gap-2">
+                              <span
+                                className="mt-0.5 inline-block shrink-0 text-zinc-400 transition group-open:rotate-90"
+                                aria-hidden
+                              >
+                                ▸
+                              </span>
+                              <span className="min-w-0 break-words">{ingestRunErrorSummary(run.error)}</span>
+                            </span>
+                          </summary>
+                          <ul className="mt-2 space-y-2.5 border-l-2 border-zinc-600/80 pl-3 text-sm">
+                            {parseIngestRunErrorParts(run.error).map((part, index) => (
+                              <li key={`${run.id}-err-${index}`}>
+                                {part.label ? (
+                                  <p className="font-semibold text-zinc-100">{part.label}</p>
+                                ) : null}
+                                <p className="break-words leading-relaxed text-zinc-300">
+                                  {shortenIngestErrorMessage(part.message)}
+                                </p>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
               ))
             )}
           </tbody>

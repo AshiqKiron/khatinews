@@ -934,10 +934,13 @@ a.pro-cta-link:hover,
   color: rgb(185 28 28);
 }
 
+.dark .text-amber-100,
 .dark .text-amber-200,
+.dark .text-amber-200\/95,
 .dark .text-amber-300,
+.dark .text-amber-300\/90,
 .dark .text-amber-400\/90 {
-  @apply text-neutral-200;
+  color: rgb(254 249 235);
 }
 
 .dark .bg-amber-500\/10,
